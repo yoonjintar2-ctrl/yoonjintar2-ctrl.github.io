@@ -46,6 +46,8 @@ html,body{height:100%;background:#0c0e13;color:#fff;overflow:hidden;font-family:
 #pw.on svg{stroke:#2ecc71}
 #cc{position:absolute;right:62px;top:calc(env(safe-area-inset-top) + 2px);height:40px;padding:0 12px;border-radius:20px;border:0;background:#1a1e26;color:#8a93a3;font-size:14px;font-weight:800;letter-spacing:.04em}
 #cc.on{background:#f1f3f6;color:#111}
+#cmb{position:absolute;right:122px;top:calc(env(safe-area-inset-top) + 2px);height:40px;padding:0 12px;border-radius:20px;border:0;background:#1a1e26;color:#8a93a3;font-size:14px;font-weight:800}
+#cmb.on{background:#f1f3f6;color:#111}
 #grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;flex:none}
 .b{height:74px;border-radius:18px;background:#1a1e26;display:flex;align-items:center;justify-content:center;border:0;touch-action:manipulation}
 .hide{display:none!important}
@@ -60,6 +62,7 @@ html,body{height:100%;background:#0c0e13;color:#fff;overflow:hidden;font-family:
 </style></head><body>
 <div id="app">
  <div id="top"><div id="dot"></div><div id="code"></div></div>
+ <button id="cmb">댓글</button>
  <button id="cc">CC</button>
  <button id="pw"><svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1011.2 0"/></svg></button>
  <div id="mut"></div>
@@ -92,7 +95,7 @@ html,body{height:100%;background:#0c0e13;color:#fff;overflow:hidden;font-family:
 <script>
 (function(){
 "use strict";
-var VER="1.7";
+var VER="1.8";
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- 연결: TV와 같은 공인 IP 채널 ---------- */
@@ -137,7 +140,7 @@ function wake(){if(document.hidden)return;refreshIP();if(ws&&(Date.now()-rx>5000
 document.addEventListener("visibilitychange",wake);window.addEventListener("pageshow",wake);window.addEventListener("focus",wake);window.addEventListener("online",wake);
 var PLAY='<path d="M7 4l14 8-14 8z"/>',PAUSE='<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
 function ui(){var ok=Date.now()-lastTv<8000;$("dot").className=ok?"ok":(ready?"net":"");$("code").style.opacity=ok?0:1;
- var pp=/^play/.test(tvState)&&ok;$("ppi").innerHTML=pp?PAUSE:PLAY;
+ var pp=/^play/.test(tvState)&&ok;$("cmb").className=/comments/.test(tvState)&&ok?"on":"";$("ppi").innerHTML=pp?PAUSE:PLAY;
  if(pend&&Date.now()-pendT>20000)pend=null;
  var st="";
  if(!ok)st=ready?"TV를 찾는 중…":"연결 중…";
@@ -154,6 +157,7 @@ function ui(){var ok=Date.now()-lastTv<8000;$("dot").className=ok?"ok":(ready?"n
 /* ---------- 종료: 두 번 눌러야 꺼짐 ---------- */
 $("pw").addEventListener("click",function(){if(!(Date.now()-lastTv<8000))return;send("o");pend=tvState==="off"?"on":"off";pendT=Date.now();ui()});
 $("cc").addEventListener("click",function(){send("cc")});
+$("cmb").addEventListener("click",function(){send("cm")});
 var bootT=Date.now();
 $("pairb").addEventListener("click",function(){$("pin").value=PAIR||"";$("pairbox").classList.remove("hide");setTimeout(function(){$("pin").focus()},50)});
 $("pno").addEventListener("click",function(){$("pairbox").classList.add("hide")});
