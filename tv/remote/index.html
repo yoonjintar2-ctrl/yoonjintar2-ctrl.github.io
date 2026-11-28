@@ -24,7 +24,7 @@ html,body{height:100%;background:#0c0e13;color:#fff;overflow:hidden;font-family:
 #ti{flex:none;min-height:46px;font-size:15px;line-height:1.45;color:#c9ced6;text-align:center;padding:0 8px;
  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #dwrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:200px}
-#dp{position:relative;width:min(78vw,40vh);aspect-ratio:1;border-radius:50%;background:#161a22}
+#dp{position:relative;width:min(74vw,34vh);aspect-ratio:1;border-radius:50%;background:#161a22}
 #dp button{position:absolute;border:0;background:none;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
 #dp .ar{width:34%;height:34%}
 #dp .ar svg{width:44%;height:44%;fill:#8a93a3}
@@ -48,8 +48,12 @@ html,body{height:100%;background:#0c0e13;color:#fff;overflow:hidden;font-family:
 #cc.on{background:#f1f3f6;color:#111}
 #cmb{position:absolute;right:122px;top:calc(env(safe-area-inset-top) + 2px);height:40px;padding:0 12px;border-radius:20px;border:0;background:#1a1e26;color:#8a93a3;font-size:14px;font-weight:800}
 #cmb.on{background:#f1f3f6;color:#111}
+#prog{flex:none;display:flex;align-items:center;gap:10px;font-size:12px;color:#8a93a3;font-variant-numeric:tabular-nums}
+#seek{flex:1;-webkit-appearance:none;appearance:none;height:28px;background:none;touch-action:none}
+#seek::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,#ff2e3b var(--v,0%),#2a303b var(--v,0%))}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.5)}
 #grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;flex:none}
-.b{height:74px;border-radius:18px;background:#1a1e26;display:flex;align-items:center;justify-content:center;border:0;touch-action:manipulation}
+.b{height:64px;border-radius:18px;background:#1a1e26;display:flex;align-items:center;justify-content:center;border:0;touch-action:manipulation}
 .hide{display:none!important}
 .b.pp{background:#2a1518}
 .b:active,.b.hit{background:#3a4252}
@@ -69,13 +73,6 @@ html,body{height:100%;background:#0c0e13;color:#fff;overflow:hidden;font-family:
  <div id="st"></div>
  <button id="pairb" class="hide">연결 코드로 연결</button>
  <div id="ti"></div>
- <div id="dwrap"><div id="dp">
-  <button class="ar" id="dU" data-d="U"><svg viewBox="0 0 24 24"><path d="M12 5l9 11H3z"/></svg></button>
-  <button class="ar" id="dL" data-d="L"><svg viewBox="0 0 24 24"><path d="M5 12l11-9v18z"/></svg></button>
-  <button id="dOK">OK</button>
-  <button class="ar" id="dR" data-d="R"><svg viewBox="0 0 24 24"><path d="M19 12L8 3v18z"/></svg></button>
-  <button class="ar" id="dD" data-d="D"><svg viewBox="0 0 24 24"><path d="M12 19l9-11H3z"/></svg></button>
- </div></div>
  <div id="grid">
   <button class="b" data-c="r"><svg viewBox="0 0 24 24"><path d="M11 6v12l-8-6zM20 6v12l-8-6z"/></svg></button>
   <button class="b pp" data-c="p"><svg viewBox="0 0 24 24" id="ppi"><path d="M7 4l14 8-14 8z"/></svg></button>
@@ -84,6 +81,14 @@ html,body{height:100%;background:#0c0e13;color:#fff;overflow:hidden;font-family:
   <button class="b" data-c="b"><svg viewBox="0 0 24 24"><path d="M9 7h7a4 4 0 010 8H8" fill="none" stroke-width="2.6" stroke-linecap="round"/><path d="M3 7l6-4.5v9z"/></svg></button>
   <button class="b" data-c="u"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15 12h6M18 9v6" fill="none" stroke-width="2.4" stroke-linecap="round"/></svg></button>
  </div>
+ <div id="prog" class="hide"><span id="pt1">0:00</span><input id="seek" type="range" min="0" max="100" step="1" value="0"><span id="pt2">0:00</span></div>
+ <div id="dwrap"><div id="dp">
+  <button class="ar" id="dU" data-d="U"><svg viewBox="0 0 24 24"><path d="M12 5l9 11H3z"/></svg></button>
+  <button class="ar" id="dL" data-d="L"><svg viewBox="0 0 24 24"><path d="M5 12l11-9v18z"/></svg></button>
+  <button id="dOK">OK</button>
+  <button class="ar" id="dR" data-d="R"><svg viewBox="0 0 24 24"><path d="M19 12L8 3v18z"/></svg></button>
+  <button class="ar" id="dD" data-d="D"><svg viewBox="0 0 24 24"><path d="M12 19l9-11H3z"/></svg></button>
+ </div></div>
  <form id="sbar" autocomplete="off">
   <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5" fill="none" stroke="#666" stroke-width="2.4"/><path d="M15 15l5 5" stroke="#666" stroke-width="2.4" stroke-linecap="round"/></svg>
   <input id="q" type="search" enterkeyhint="search" placeholder="">
@@ -95,51 +100,67 @@ html,body{height:100%;background:#0c0e13;color:#fff;overflow:hidden;font-family:
 <script>
 (function(){
 "use strict";
-var VER="1.8";
+var VER="1.9";
 var $=function(id){return document.getElementById(id)};
 
-/* ---------- 연결: TV와 같은 공인 IP 채널 ---------- */
-var BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt"];
+/* ---------- 연결: 중계 서버 3곳에 동시에 붙고, TV 소식이 가장 최근에 온 쪽으로 보냄 ---------- */
+var BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081/mqtt"];
 var TEST=/[?&]bctest=([^&]+)/.exec(location.search);if(TEST)BROKERS=[decodeURIComponent(TEST[1])];
 var PAIR=null;try{PAIR=localStorage.getItem("bc_pair")}catch(e){}
-var tvVer="",pend=null,pendT=0,TOPIC=null,IP=null,ws=null,ready=false,buf=new Uint8Array(0),bi=0,lastTv=0,tvState="",rx=0,wait=800;
+var tvVer="",pend=null,pendT=0,TOPIC=null,IP=null,lastTv=0,tvState="",conns=[];
 function sha256(s){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return(x<16?"0":"")+x.toString(16)}).join("")})}
 function getIP(){if(TEST)return Promise.resolve("1.2.3.4");var srcs=["https://api.ipify.org","https://ipv4.icanhazip.com"],i=0;
  function nx(){if(i>=srcs.length)return Promise.reject(0);return fetch(srcs[i++],{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){t=t.trim();if(!/^\d+\.\d+\.\d+\.\d+$/.test(t))throw 0;return t}).catch(nx)}return nx()}
-function refreshIP(){if(PAIR){sha256("berrycast-pair|"+PAIR).then(function(h){var t="bc1/p"+h.slice(0,23);if(t!==TOPIC){TOPIC=t;$("code").textContent="코드 "+PAIR;if(ws)ws.close()}});return}getIP().then(function(ip){if(ip===IP)return;IP=ip;return sha256("berrycast|"+ip).then(function(h){TOPIC="bc1/"+h.slice(0,24);$("code").textContent=h.slice(0,4).toUpperCase();if(ws)ws.close()})})
+function setTopic(t,label){if(t===TOPIC)return;TOPIC=t;$("code").textContent=label;conns.forEach(function(c){c.restart()})}
+function refreshIP(){if(PAIR){sha256("berrycast-pair|"+PAIR).then(function(h){setTopic("bc1/p"+h.slice(0,23),"코드 "+PAIR)});return}
+ getIP().then(function(ip){if(ip===IP)return;IP=ip;return sha256("berrycast|"+ip).then(function(h){setTopic("bc1/"+h.slice(0,24),h.slice(0,4).toUpperCase())})})
  .catch(function(){if(!TOPIC)setTimeout(refreshIP,5000)})}
 function enc(s){return new TextEncoder().encode(s)}
 function strF(s){var b=enc(s),o=new Uint8Array(b.length+2);o[0]=b.length>>8;o[1]=b.length&255;o.set(b,2);return o}
 function pkt(h,parts){var n=0;parts.forEach(function(p){n+=p.length});var len=[],x=n;do{var d=x%128;x=Math.floor(x/128);if(x>0)d|=128;len.push(d)}while(x>0);
  var o=new Uint8Array(1+len.length+n);o[0]=h;o.set(len,1);var k=1+len.length;parts.forEach(function(p){o.set(p,k);k+=p.length});return o}
-function open(){if(!TOPIC||document.hidden){setTimeout(open,700);return}
- var w,topic=TOPIC;try{w=new WebSocket(BROKERS[bi%BROKERS.length],["mqtt"])}catch(e){bi++;setTimeout(open,wait);return}
- w.binaryType="arraybuffer";ws=w;buf=new Uint8Array(0);rx=Date.now();
- w.onopen=function(){w.send(pkt(0x10,[new Uint8Array([0,4,77,81,84,84,4,2,0,30]),strF("bcph"+Math.random().toString(36).slice(2,10))]))};
- w.onmessage=function(ev){rx=Date.now();var a=new Uint8Array(ev.data),b=new Uint8Array(buf.length+a.length);b.set(buf);b.set(a,buf.length);buf=b;
-  for(;;){b=buf;if(b.length<2)return;var mul=1,len=0,i=1,d;do{if(i>=b.length)return;d=b[i++];len+=(d&127)*mul;mul*=128}while(d&128);
-   if(b.length<i+len)return;var body=b.subarray(i,i+len),t=b[0]>>4;buf=b.slice(i+len);
-   if(t===2){ready=true;wait=800;connAt=Date.now();w.send(pkt(0x82,[new Uint8Array([0,1]),strF(topic+"/s"),new Uint8Array([0])]));send("hi")}
-   else if(t===3){var tl=(body[0]<<8)|body[1],off=2+tl+(((b[0]>>1)&3)?2:0);var m=new TextDecoder().decode(body.subarray(off));
-    if(m.indexOf("on ")===0){lastTv=Date.now();var pr=m.slice(3).split(" ");tvState=pr[0];tvVer=pr[1]||"";
-     if(pend&&((pend==="off"&&tvState==="off")||(pend==="on"&&tvState!=="off"&&tvState!=="boot")))pend=null;ui()}
-    else if(m.indexOf("t ")===0){$("ti").textContent=m.slice(2)}
-    else if(m.indexOf("cc ")===0){$("cc").className=m.slice(3)==="1"?"on":""}
-    else if(m.indexOf("v ")===0){var vv=m.slice(2);$("mut").textContent=vv==="m"?"🔇 0%":"🔊 "+vv+"%"}}}};
- w.onclose=w.onerror=function(){if(ws!==w)return;ws=null;ready=false;ui();if(!(Date.now()-lastTv<8000))bi++;setTimeout(open,wait);wait=Math.min(wait*2,2500)};
+function RConn(url){var c=this;c.ws=null;c.ready=false;c.buf=new Uint8Array(0);c.rx=0;c.lastTv=0;c.wait=600;c.topic=null;
+ c.restart=function(){var w=c.ws;if(w){try{w.close()}catch(e){}}};
+ function open(){if(!TOPIC||document.hidden){setTimeout(open,500);return}
+  var w;try{w=new WebSocket(url,["mqtt"])}catch(e){setTimeout(open,c.wait);return}
+  w.binaryType="arraybuffer";c.ws=w;c.ready=false;c.buf=new Uint8Array(0);c.rx=Date.now();c.topic=TOPIC;
+  var to=setTimeout(function(){if(c.ws===w&&!c.ready){try{w.close()}catch(e){}}},7000);
+  w.onopen=function(){w.send(pkt(0x10,[new Uint8Array([0,4,77,81,84,84,4,2,0,30]),strF("bcph"+Math.random().toString(36).slice(2,10))]))};
+  w.onmessage=function(ev){if(c.ws!==w)return;c.rx=Date.now();var a=new Uint8Array(ev.data),b=new Uint8Array(c.buf.length+a.length);b.set(c.buf);b.set(a,c.buf.length);c.buf=b;
+   for(;;){b=c.buf;if(b.length<2)return;var mul=1,len=0,i=1,d;do{if(i>=b.length)return;d=b[i++];len+=(d&127)*mul;mul*=128}while(d&128);
+    if(b.length<i+len)return;var body=b.subarray(i,i+len),t=b[0]>>4;c.buf=b.slice(i+len);
+    if(t===2){clearTimeout(to);c.ready=true;c.wait=600;w.send(pkt(0x82,[new Uint8Array([0,1]),strF(c.topic+"/s"),new Uint8Array([0])]));c.pub("hi");ui()}
+    else if(t===3){var tl=(body[0]<<8)|body[1],off=2+tl+(((b[0]>>1)&3)?2:0);onMsg(new TextDecoder().decode(body.subarray(off)),c)}}};
+  w.onclose=w.onerror=function(){clearTimeout(to);if(c.ws!==w)return;c.ws=null;c.ready=false;ui();setTimeout(open,c.wait);c.wait=Math.min(c.wait*2,4000)};
+ }
+ c.pub=function(s){if(c.ready&&c.ws&&c.ws.readyState===1)c.ws.send(pkt(0x30,[strF(c.topic+"/c"),enc(s)]))};
+ setInterval(function(){if(c.ready&&c.ws&&c.ws.readyState===1)c.ws.send(new Uint8Array([0xC0,0]))},8000);
+ setInterval(function(){if(c.ws&&Date.now()-c.rx>20000)c.restart()},3000);
+ open();
 }
-function send(s){if(ready&&ws&&ws.readyState===1)ws.send(pkt(0x30,[strF(TOPIC+"/c"),enc(s)]))}
-setInterval(function(){if(ready&&ws&&ws.readyState===1)ws.send(new Uint8Array([0xC0,0]))},8000);
-var connAt=0;
-setInterval(function(){
- if(ws&&Date.now()-rx>15000)ws.close();                       // 조용히 죽은 연결
- else if(ready&&Date.now()-connAt>6000&&Date.now()-lastTv>7000){bi++;ws.close()} // 붙었는데 TV 소식 없음 → 다른 중계 서버
- else if(ready&&Date.now()-lastTv>4000)send("hi");
- ui()},1500);
-function wake(){if(document.hidden)return;refreshIP();if(ws&&(Date.now()-rx>5000||!ready))ws.close();else if(!ws){wait=300}else send("hi")}
-document.addEventListener("visibilitychange",wake);window.addEventListener("pageshow",wake);window.addEventListener("focus",wake);window.addEventListener("online",wake);
+function best(){var b=null;conns.forEach(function(c){if(c.ready&&(!b||c.lastTv>b.lastTv))b=c});return b}
+function anyReady(){return conns.some(function(c){return c.ready})}
+function send(s){var b=best();if(b)b.pub(s)}
+function onMsg(m,c){
+ if(m.indexOf("on ")===0){c.lastTv=lastTv=Date.now();var pr=m.slice(3).split(" ");tvState=pr[0];tvVer=pr[1]||"";
+  if(pend&&((pend==="off"&&tvState==="off")||(pend==="on"&&tvState!=="off"&&tvState!=="boot")))pend=null;ui()}
+ else if(m.indexOf("t ")===0){$("ti").textContent=m.slice(2)}
+ else if(m.indexOf("cc ")===0){$("cc").className=m.slice(3)==="1"?"on":""}
+ else if(m.indexOf("p ")===0){var q=m.split(" ");prog(+q[1],+q[2])}
+ else if(m.indexOf("v ")===0){var vv=m.slice(2);$("mut").textContent=vv==="m"?"🔇 0%":"🔊 "+vv+"%"}}
+setInterval(function(){if(anyReady()&&Date.now()-lastTv>4000)conns.forEach(function(c){c.pub("hi")});ui()},1500);
+function wake(){if(document.hidden)return;refreshIP();conns.forEach(function(c){if(c.ws&&Date.now()-c.rx>9000)c.restart();else c.pub("hi")})}
+document.addEventListener("visibilitychange",wake);window.addEventListener("pageshow",wake);window.addEventListener("online",wake);
+/* ---------- 재생 위치 바 ---------- */
+var dragging=false,progT=0;
+function fmt(s){s=Math.max(0,Math.floor(s||0));var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+":"+(m<10?"0":""):"")+m+":"+(x<10?"0":"")+x}
+function prog(t,d){progT=Date.now();if(dragging||!d)return;var sk=$("seek");sk.max=Math.floor(d);sk.value=Math.floor(t);
+ sk.style.setProperty("--v",(t/d*100)+"%");$("pt1").textContent=fmt(t);$("pt2").textContent=fmt(d)}
+$("seek").addEventListener("input",function(){dragging=true;var sk=$("seek");sk.style.setProperty("--v",(sk.value/sk.max*100)+"%");$("pt1").textContent=fmt(+sk.value)});
+$("seek").addEventListener("change",function(){send("sk "+$("seek").value);setTimeout(function(){dragging=false},1200)});
 var PLAY='<path d="M7 4l14 8-14 8z"/>',PAUSE='<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
-function ui(){var ok=Date.now()-lastTv<8000;$("dot").className=ok?"ok":(ready?"net":"");$("code").style.opacity=ok?0:1;
+function ui(){var ok=Date.now()-lastTv<8000,ready=anyReady();$("dot").className=ok?"ok":(ready?"net":"");
+ $("prog").classList.toggle("hide",!(ok&&/^play/.test(tvState)&&Date.now()-progT<4000));$("code").style.opacity=ok?0:1;
  var pp=/^play/.test(tvState)&&ok;$("cmb").className=/comments/.test(tvState)&&ok?"on":"";$("ppi").innerHTML=pp?PAUSE:PLAY;
  if(pend&&Date.now()-pendT>20000)pend=null;
  var st="";
@@ -182,7 +203,7 @@ $("dOK").addEventListener("click",function(){send("c")});
 $("sbar").addEventListener("submit",function(e){e.preventDefault();var t=$("q").value.trim();if(!t)return;
  send("q "+encodeURIComponent(t));$("q").value="";$("q").blur()});
 
-refreshIP();setInterval(refreshIP,120000);open();ui();
+conns=BROKERS.map(function(u){return new RConn(u)});refreshIP();setInterval(refreshIP,120000);ui();
 if(TEST)window.__rm={send:send};
 })();
 </script>
