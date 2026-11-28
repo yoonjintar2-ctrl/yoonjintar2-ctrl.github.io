@@ -64,6 +64,7 @@ html,body{height:100%;background:#0c0e13;color:#fff;overflow:hidden;font-family:
 .b.pp{background:#2a1518}
 .b:active,.b.hit{background:#3a4252}
 .b svg{width:34px;height:34px;fill:#fff;stroke:#fff}
+#sbar.sel{box-shadow:0 0 0 3px #3ea6ff}
 #sbar{flex:none;height:54px;border-radius:27px;background:#fff;display:flex;align-items:center;padding:0 8px 0 18px;gap:10px}
 #sbar svg{width:20px;height:20px;flex:none}
 #q{flex:1;border:0;outline:0;font-size:17px;background:none;color:#111;-webkit-user-select:text;user-select:text;touch-action:manipulation}
@@ -103,14 +104,14 @@ html,body{height:100%;background:#0c0e13;color:#fff;overflow:hidden;font-family:
 <script>
 (function(){
 "use strict";
-var VER="2.0";
+var VER="2.1";
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- 연결: 중계 서버 3곳에 동시에 붙고, TV 소식이 가장 최근에 온 쪽으로 보냄 ---------- */
 var BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081/mqtt"];
 var TEST=/[?&]bctest=([^&]+)/.exec(location.search);if(TEST)BROKERS=[decodeURIComponent(TEST[1])];
 var PAIR=null;try{PAIR=localStorage.getItem("bc_pair")}catch(e){}
-var tvVer="",pend=null,pendT=0,TOPIC=null,IP=null,lastTv=0,tvState="",conns=[];
+var searchSel=false,tvVer="",pend=null,pendT=0,TOPIC=null,IP=null,lastTv=0,tvState="",conns=[];
 function sha256(s){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return(x<16?"0":"")+x.toString(16)}).join("")})}
 function getIP(){if(TEST)return Promise.resolve("1.2.3.4");var srcs=["https://api.ipify.org","https://ipv4.icanhazip.com"],i=0;
  function nx(){if(i>=srcs.length)return Promise.reject(0);return fetch(srcs[i++],{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){t=t.trim();if(!/^\d+\.\d+\.\d+\.\d+$/.test(t))throw 0;return t}).catch(nx)}return nx()}
@@ -148,6 +149,7 @@ function onMsg(m,c){
  if(m.indexOf("on ")===0){c.lastTv=lastTv=Date.now();var pr=m.slice(3).split(" ");tvState=pr[0];tvVer=pr[1]||"";
   if(pend&&((pend==="off"&&tvState==="off")||(pend==="on"&&tvState!=="off"&&tvState!=="boot")))pend=null;ui()}
  else if(m.indexOf("t ")===0){$("ti").textContent=m.slice(2)}
+ else if(m.indexOf("fs ")===0){searchSel=m.slice(3)==="1";$("sbar").classList.toggle("sel",searchSel)}
  else if(m.indexOf("cc ")===0){$("cc").className=m.slice(3)==="1"?"on":""}
  else if(m.indexOf("p ")===0){var q=m.split(" ");prog(+q[1],+q[2])}
  else if(m.indexOf("v ")===0){var vv=m.slice(2);$("mut").textContent=vv==="m"?"🔇 0%":"🔊 "+vv+"%"}}
@@ -203,7 +205,7 @@ Array.prototype.forEach.call(document.querySelectorAll("#dp .ar"),function(b){va
  b.addEventListener("pointerdown",function(e){e.preventDefault();stopRep();b.classList.add("hit");send("a "+d);
   var go=function(){send("a "+d);rep=setTimeout(go,140)};rep=setTimeout(go,420)});
  ["pointerup","pointercancel","pointerleave"].forEach(function(t){b.addEventListener(t,function(){b.classList.remove("hit");stopRep()})})});
-$("dOK").addEventListener("click",function(){send("c")});
+$("dOK").addEventListener("click",function(){if(searchSel){$("q").focus();return}send("c")});
 $("bk").addEventListener("click",function(){send("b")});
 /* ---------- 검색: 아이폰 키보드로 입력 ---------- */
 $("sbar").addEventListener("submit",function(e){e.preventDefault();var t=$("q").value.trim();if(!t)return;

@@ -23,10 +23,14 @@ html,body{width:100%;height:100%;background:#000;color:#fff;overflow:hidden;
 #fsb{position:fixed;right:2.4vh;bottom:2.4vh;z-index:300;font-size:2vh;font-weight:700;padding:1.3vh 2.4vh;border-radius:3vh;border:0;background:rgba(40,46,58,.92);color:#fff;box-shadow:0 .6vh 2vh rgba(0,0,0,.5);cursor:pointer}
 #code{position:fixed;right:3.4vh;top:.9vh;font-size:1.8vh;color:#4a5260;letter-spacing:.08em}
 #home{position:fixed;inset:0;background:#0b0d12;display:flex;flex-direction:column}
-#bar{height:9vh;display:flex;align-items:center;padding:0 3vw;gap:1.4vw;flex:none}
-#bar .logo{width:3.6vh;height:3.6vh;border-radius:1vh;background:#ff2e3b;position:relative}
+#bar{height:11vh;display:flex;align-items:center;justify-content:center;padding:0 3vw;flex:none}
+#sp{display:flex;align-items:center;gap:1.6vh;width:min(46vw,90%);height:6.4vh;border-radius:3.2vh;background:#1a1e27;border:.25vh solid #2a303b;padding:0 2.4vh;color:#8b95a5;font-size:2.3vh;transition:all .15s}
+#sp svg{width:2.8vh;height:2.8vh;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+#sp span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sp.on{border-color:#fff;background:#262c38;color:#fff;transform:scale(1.03)}
+#bar .logo{display:none;width:3.6vh;height:3.6vh;border-radius:1vh;background:#ff2e3b;position:relative}
 #bar .logo:after{content:"";position:absolute;left:38%;top:28%;border-left:1.4vh solid #fff;border-top:.8vh solid transparent;border-bottom:.8vh solid transparent}
-#ttl{font-size:3vh;font-weight:600;color:#e8ecf2}
+#ttl{display:none}
 #grid{flex:1;overflow:hidden;position:relative}
 #cards{position:absolute;left:0;right:0;top:0;padding:1vh 3vw 16vh;display:grid;grid-template-columns:repeat(4,1fr);gap:3vh 1.6vw;will-change:transform}
 .card{border-radius:1.2vh;overflow:hidden;background:#151922;transition:transform .12s,box-shadow .12s}
@@ -133,7 +137,7 @@ body.pm-comments #cmt{display:flex}
 <div id="idle"><div id="clock">--:--</div><div id="date"></div><div id="code"></div></div>
 
 <div id="home" class="hide">
- <div id="bar"><div class="logo"></div><div id="ttl">인기 동영상</div></div>
+ <div id="bar"><div id="sp"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg><span id="spt">검색</span></div><div id="ttl"></div></div>
  <div id="grid"><div id="cards"></div><div id="msg" class="hide"></div></div>
  <div id="info" class="hide"><div class="it" id="it"></div><div class="ic" id="ic"></div></div>
 </div>
@@ -182,7 +186,7 @@ body.pm-comments #cmt{display:flex}
 <script>
 (function(){
 "use strict";
-var VER="2.0";
+var VER="2.1";
 var $=function(id){return document.getElementById(id)};
 var KEY=null; try{KEY=localStorage.getItem("bc_ytkey")}catch(e){}
 
@@ -198,7 +202,7 @@ setInterval(tick,5000);tick();
 /* ---------------- 화면 상태 ---------------- */
 var view="idle",pm="full";      // pm: 재생 중 화면 구성 full | browse | comments          // idle | home | play
 var lastBB=0;             // 블랙베리 신호 마지막 시각
-function setPm(m){pm=m;document.body.classList.remove("pm-browse","pm-comments");if(view==="play"&&m!=="full")document.body.classList.add("pm-"+m);
+function setPm(m){pm=m;if(m!=="browse"&&sSel)setSS(false);document.body.classList.remove("pm-browse","pm-comments");if(view==="play"&&m!=="full")document.body.classList.add("pm-"+m);
  if(m==="browse"){$("nowt").textContent=$("onm").textContent;if(list.length&&sel<0)setSel(0);else if(sel>=0)ensureVisible(sel)}
  if(m==="full")$("info").classList.add("hide");else if(m==="browse"&&sel>=0)$("info").classList.remove("hide");
  if(window.pubState){pubState();pubTitle()}}
@@ -255,7 +259,7 @@ function recIds(){
 function load(query,more){
  if(more&&(loading||!nextTok))return;loading=true;var my=++reqNo;
  if(!more){list=[];nextTok=null;curQuery=query;$("cards").innerHTML="";sel=-1;$("info").classList.add("hide");scrollY=0;applyScroll();msg("불러오는 중…");
-  $("ttl").textContent=query?("‘"+query+"’ 검색 결과"):(hasHist()?"추천":"인기 동영상");if(query)trackQuery(query);}
+  $("ttl").textContent=query?("‘"+query+"’ 검색 결과"):(hasHist()?"추천":"인기 동영상");$("spt").textContent=query?query:"검색";if(query)trackQuery(query);}
  var p;
  if(query){p=api("search",{part:"id",type:"video",maxResults:24,q:query,regionCode:"KR",relevanceLanguage:"ko",videoEmbeddable:"true",pageToken:more?nextTok:""})
    .then(function(j){nextTok=j.nextPageToken||null;return details((j.items||[]).map(function(i){return i.id.videoId}).filter(Boolean))})}
@@ -300,7 +304,10 @@ function moveCur(dx,dy){
 function hover(){if(!(view==="home"||(view==="play"&&pm==="browse")))return;var el=document.elementFromPoint(cx,cy),h=el&&el.closest?el.closest(".card"):null;
  if(h)setSel(+h.getAttribute("data-i"),true)}
 var sel=-1;function cols(){return document.body.classList.contains("pm-browse")?2:4}
-function setSel(i,fromCursor){if(!list.length){sel=-1;$("info").classList.add("hide");return}
+var sSel=false;
+function setSS(on){if(sSel===on)return;sSel=on;$("sp").classList.toggle("on",on);var cs=$("cards").children;if(on&&sel>=0&&cs[sel])cs[sel].classList.remove("hov");
+ if(!on&&sel>=0&&cs[sel])cs[sel].classList.add("hov");if(on){scrollY=0;applyScroll()}pubAll("fs "+(on?1:0))}
+function setSel(i,fromCursor){if(sSel){sSel=false;$("sp").classList.remove("on");pubAll("fs 0")}if(!list.length){sel=-1;$("info").classList.add("hide");return}
  i=Math.max(0,Math.min(list.length-1,i));var cs=$("cards").children;
  if(sel>=0&&cs[sel])cs[sel].classList.remove("hov");sel=i;hov=cs[i]||null;if(hov)hov.classList.add("hov");
  var v=list[i],sn=(v&&v.snippet)||{};$("it").textContent=sn.title||"";$("ic").textContent=(sn.channelTitle||"")+"  ·  "+isoDur(v&&v.contentDetails&&v.contentDetails.duration);
@@ -311,12 +318,17 @@ function dpad(d){curT=0;curShow();
  if(view==="idle"){show("home");if(!list.length)load(null);return}
  if(view==="play"&&pm==="comments"){if(d==="L"){setPm("full");return}if(d==="R")return;cmMove(d==="U"?-1:1);return}
  if(view==="play"&&pm==="full"){if(d==="L")seek(-15);else if(d==="R")seek(15);else osd();return}
- if(qOpen)return;if(view==="play"&&pm!=="browse")return;if(sel<0){setSel(0);return}
+ if(qOpen)return;if(view==="play"&&pm!=="browse")return;
+ if(sSel){if(d==="D"){setSS(false);setSel(Math.max(0,sel))}else if(d==="R"&&view==="play")setPm("full");return}
+ if(sel<0){setSel(0);return}
+ if(d==="U"&&sel<cols()){setSS(true);return}                          // 첫 줄에서 위 → 검색창
+ if(d==="R"&&view==="play"&&(sel%cols()===cols()-1||sel===list.length-1)){setPm("full");return} // 목록 오른쪽 끝에서 → 보던 영상 전체 화면
  setSel(sel+({L:-1,R:1,U:-cols(),D:cols()}[d]||0))}
 function click(){var c=$("cur");c.classList.add("dn");setTimeout(function(){c.classList.remove("dn")},120);
  if(view==="idle"){show("home");if(!list.length)load(null);return}
  if(view==="play"&&pm==="full"){togglePlay();return}
  if(view==="play"&&pm==="comments"){cmOpen();return}
+ if(sSel){openQ();return}
  if(Date.now()-curT<3000)hover();if(sel>=0)play(sel)}
 
 /* ---------------- 플레이어 ---------------- */
@@ -423,7 +435,7 @@ function compose(items){var out="",cur=null;
  });flush();return out}
 // compose 안에서 cur.f.pop() 후 flush가 남은 받침으로 계산되도록 위 순서 유지
 function qText(){return compose(qItems)}
-function openQ(){if(!qOpen){qOpen=true;$("q").classList.remove("hide")}}
+function openQ(){if(sSel)setSS(false);if(!qOpen){qOpen=true;$("q").classList.remove("hide")}}
 function closeQ(){qOpen=false;qItems=[];$("q").classList.add("hide");renderQ()}
 function renderQ(){$("qt").textContent=qText();$("qm").textContent=korean?"한":"EN"}
 function typeKey(ch){if(view==="idle"){show("home")}openQ();
@@ -513,7 +525,7 @@ function Conn(url){var self=this;this.url=url;this.ws=null;this.ready=false;this
  setInterval(function(){if(self.ws&&Date.now()-self.rx>20000)self.restart()},4000);
  open();
 }
-setInterval(function(){pubState();pubTitle();pubAll(volMsg());pubAll("cc "+(ccOn?1:0))},3000);
+setInterval(function(){pubState();pubTitle();pubAll(volMsg());pubAll("cc "+(ccOn?1:0));pubAll("fs "+(sSel?1:0))},3000);
 
 /* ---------------- 꺼짐 화면 정보 (의왕 내손동 기준, Open-Meteo) ---------------- */
 var LAT=37.3448,LON=126.9683; // 기본: 경기도 의왕시
@@ -577,7 +589,7 @@ $("start").onclick=function(){lockWake();goFS();if(!pReady||!list.length){toast(
 document.addEventListener("keydown",function(e){if(!$("setup").classList.contains("hide"))return;var k=e.key;
  var M={ArrowLeft:"a L",ArrowRight:"a R",ArrowUp:"a U",ArrowDown:"a D",Enter:"e",Backspace:"x",Escape:"b"," ":"s"};
  if(M[k])handle(M[k]);else if(k.length===1)handle("k "+encodeURIComponent(k));e.preventDefault()});
-if(TEST)window.__bc={setPm:setPm,cmFake:function(a){cms=a;cmi=0;cmRender()},sel:function(){return sel},isOff:function(){return isOff},handle:handle,compose:compose,addCards:addCards,show:show,msg:msg};
+if(TEST)window.__bc={sSel:function(){return sSel},setPm:setPm,cmFake:function(a){cms=a;cmi=0;cmRender()},sel:function(){return sel},isOff:function(){return isOff},handle:handle,compose:compose,addCards:addCards,show:show,msg:msg};
 boot();
 })();
 </script>
