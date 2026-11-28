@@ -38,6 +38,8 @@ html,body{height:100%;background:#0c0e13;color:#fff;overflow:hidden;font-family:
 #pw.busy{animation:pulse 1s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.35}}
 #pw.on svg{stroke:#2ecc71}
+#cc{position:absolute;right:62px;top:calc(env(safe-area-inset-top) + 2px);height:40px;padding:0 12px;border-radius:20px;border:0;background:#1a1e26;color:#8a93a3;font-size:14px;font-weight:800;letter-spacing:.04em}
+#cc.on{background:#f1f3f6;color:#111}
 #grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;flex:none}
 .b{height:74px;border-radius:18px;background:#1a1e26;display:flex;align-items:center;justify-content:center;border:0;touch-action:manipulation}
 .b.pp{background:#2a1518}
@@ -51,6 +53,7 @@ html,body{height:100%;background:#0c0e13;color:#fff;overflow:hidden;font-family:
 </style></head><body>
 <div id="app">
  <div id="top"><div id="dot"></div><div id="code"></div></div>
+ <button id="cc">CC</button>
  <button id="pw"><svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1011.2 0"/></svg></button>
  <div id="mut"></div>
  <div id="st"></div>
@@ -79,7 +82,7 @@ html,body{height:100%;background:#0c0e13;color:#fff;overflow:hidden;font-family:
 <script>
 (function(){
 "use strict";
-var VER="1.3";
+var VER="1.4";
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- 연결: TV와 같은 공인 IP 채널 ---------- */
@@ -102,18 +105,25 @@ function open(){if(!TOPIC||document.hidden){setTimeout(open,700);return}
  w.onmessage=function(ev){rx=Date.now();var a=new Uint8Array(ev.data),b=new Uint8Array(buf.length+a.length);b.set(buf);b.set(a,buf.length);buf=b;
   for(;;){b=buf;if(b.length<2)return;var mul=1,len=0,i=1,d;do{if(i>=b.length)return;d=b[i++];len+=(d&127)*mul;mul*=128}while(d&128);
    if(b.length<i+len)return;var body=b.subarray(i,i+len),t=b[0]>>4;buf=b.slice(i+len);
-   if(t===2){ready=true;wait=800;w.send(pkt(0x82,[new Uint8Array([0,1]),strF(topic+"/s"),new Uint8Array([0])]));send("hi")}
+   if(t===2){ready=true;wait=800;connAt=Date.now();w.send(pkt(0x82,[new Uint8Array([0,1]),strF(topic+"/s"),new Uint8Array([0])]));send("hi")}
    else if(t===3){var tl=(body[0]<<8)|body[1],off=2+tl+(((b[0]>>1)&3)?2:0);var m=new TextDecoder().decode(body.subarray(off));
     if(m.indexOf("on ")===0){lastTv=Date.now();var pr=m.slice(3).split(" ");tvState=pr[0];tvVer=pr[1]||"";
      if(pend&&((pend==="off"&&tvState==="off")||(pend==="on"&&tvState!=="off"&&tvState!=="boot")))pend=null;ui()}
     else if(m.indexOf("t ")===0){$("ti").textContent=m.slice(2)}
+    else if(m.indexOf("cc ")===0){$("cc").className=m.slice(3)==="1"?"on":""}
     else if(m.indexOf("v ")===0){var vv=m.slice(2);$("mut").textContent=vv==="m"?"🔇 0%":"🔊 "+vv+"%"}}}};
- w.onclose=w.onerror=function(){if(ws!==w)return;ws=null;ready=false;ui();if(!(Date.now()-lastTv<8000))bi++;setTimeout(open,wait);wait=Math.min(wait*2,8000)};
+ w.onclose=w.onerror=function(){if(ws!==w)return;ws=null;ready=false;ui();if(!(Date.now()-lastTv<8000))bi++;setTimeout(open,wait);wait=Math.min(wait*2,2500)};
 }
 function send(s){if(ready&&ws&&ws.readyState===1)ws.send(pkt(0x30,[strF(TOPIC+"/c"),enc(s)]))}
-setInterval(function(){if(ready&&ws&&ws.readyState===1)ws.send(new Uint8Array([0xC0,0]))},20000);
-setInterval(function(){if(ws&&Date.now()-rx>45000)ws.close();ui()},2000);
-document.addEventListener("visibilitychange",function(){if(!document.hidden){refreshIP();if(ws&&Date.now()-rx>25000)ws.close()}});
+setInterval(function(){if(ready&&ws&&ws.readyState===1)ws.send(new Uint8Array([0xC0,0]))},8000);
+var connAt=0;
+setInterval(function(){
+ if(ws&&Date.now()-rx>15000)ws.close();                       // 조용히 죽은 연결
+ else if(ready&&Date.now()-connAt>6000&&Date.now()-lastTv>7000){bi++;ws.close()} // 붙었는데 TV 소식 없음 → 다른 중계 서버
+ else if(ready&&Date.now()-lastTv>4000)send("hi");
+ ui()},1500);
+function wake(){if(document.hidden)return;refreshIP();if(ws&&(Date.now()-rx>5000||!ready))ws.close();else if(!ws){wait=300}else send("hi")}
+document.addEventListener("visibilitychange",wake);window.addEventListener("pageshow",wake);window.addEventListener("focus",wake);window.addEventListener("online",wake);
 var PLAY='<path d="M7 4l14 8-14 8z"/>',PAUSE='<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
 function ui(){var ok=Date.now()-lastTv<8000;$("dot").className=ok?"ok":(ready?"net":"");$("code").style.opacity=ok?0:1;
  var pp=/^play/.test(tvState)&&ok;$("ppi").innerHTML=pp?PAUSE:PLAY;
@@ -131,6 +141,7 @@ function ui(){var ok=Date.now()-lastTv<8000;$("dot").className=ok?"ok":(ready?"n
 
 /* ---------- 종료: 두 번 눌러야 꺼짐 ---------- */
 $("pw").addEventListener("click",function(){if(!(Date.now()-lastTv<8000))return;send("o");pend=tvState==="off"?"on":"off";pendT=Date.now();ui()});
+$("cc").addEventListener("click",function(){send("cc")});
 /* ---------- 버튼 ---------- */
 Array.prototype.forEach.call(document.querySelectorAll(".b"),function(b){
  b.addEventListener("click",function(){send(b.getAttribute("data-c"))})});
