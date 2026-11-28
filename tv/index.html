@@ -187,7 +187,7 @@ body.pm-comments #cmt{display:flex}
 <script>
 (function(){
 "use strict";
-var VER="2.2";
+var VER="2.3";
 var $=function(id){return document.getElementById(id)};
 var KEY=null; try{KEY=localStorage.getItem("bc_ytkey")}catch(e){}
 
@@ -369,7 +369,8 @@ window.onYouTubeIframeAPIReady=function(){
    onError:function(e){if(view==="play"){toast("이 영상은 여기서 재생할 수 없어요");back()}}}});
 };
 function readyCue(){if(pReady&&!unlocked&&list.length&&!curVid){curVid=list[0].id;P.cueVideoById(curVid)}}
-function play(i){var v=list[i];if(!v||!P||!pReady)return;trackStart(v);curVid=v.id;$("onm").textContent=(v.snippet&&v.snippet.title)||"";
+function play(i){playV(list[i])}
+function playV(v){if(!v||!P||!pReady)return;trackStart(v);curVid=v.id;$("onm").textContent=(v.snippet&&v.snippet.title)||"";
  show("play");setPm("full");P.loadVideoById(v.id);try{P.setVolume(volume);if(volume===0)P.mute();else P.unMute()}catch(e){}curT=0;$("osd").classList.remove("show")}
 var ccOn=false;
 function ccApply(){if(!P)return;
@@ -499,6 +500,9 @@ function handle(m){lastBB=Date.now();var a=m.split(" ");if(TEST)console.log("BC 
   case "k": if(a[1])typeKey(decodeURIComponent(a[1]));break;
   case "cc": ccToggle();break;
   case "cm": cmToggle();break;
+  case "pv": var vid=(a[1]||"").replace(/[^\w-]/g,"");if(!vid)break; // 아이폰 공유로 보낸 영상
+   if(isOff)powerOn();
+   details([vid]).then(function(it){playV(it[0]||{id:vid,snippet:{title:""}})}).catch(function(){playV({id:vid,snippet:{title:""}})});break;
   case "sk": if(view==="play"&&P){var to=+a[1]||0;P.seekTo(Math.max(0,to),true);if(pm==="full")osd()}break;
   case "q": var qq=decodeURIComponent(a.slice(1).join(" ")).trim(); // 아이폰에서 완성된 검색어
    if(qq){closeQ();if(view==="play")setPm("browse");else show("home");load(qq)}break;

@@ -104,14 +104,17 @@ html,body{height:100%;background:#0c0e13;color:#fff;overflow:hidden;font-family:
 <script>
 (function(){
 "use strict";
-var VER="2.2";
+var VER="2.3";
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- 연결: 중계 서버 3곳에 동시에 붙고, TV 소식이 가장 최근에 온 쪽으로 보냄 ---------- */
 var BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081/mqtt"];
 var TEST=/[?&]bctest=([^&]+)/.exec(location.search);if(TEST)BROKERS=[decodeURIComponent(TEST[1])];
 var PAIR=null;try{PAIR=localStorage.getItem("bc_pair")}catch(e){}
-var searchSel=false,tvVer="",pend=null,pendT=0,TOPIC=null,IP=null,lastTv=0,tvState="",conns=[];
+var QS=new URLSearchParams(location.search),SHARE=null;
+if(/^\d{4}$/.test(QS.get("p")||"")){PAIR=QS.get("p");try{localStorage.setItem("bc_pair",PAIR)}catch(e){}}
+(function(){var u=QS.get("u")||QS.get("v")||"";var m=/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/live\/|\/embed\/)([\w-]{11})/.exec(u)||/^([\w-]{11})$/.exec(u);if(m)SHARE=m[1]})();
+var sentT=0,searchSel=false,tvVer="",pend=null,pendT=0,TOPIC=null,IP=null,lastTv=0,tvState="",conns=[];
 function sha256(s){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return(x<16?"0":"")+x.toString(16)}).join("")})}
 function getIP(){if(TEST)return Promise.resolve("1.2.3.4");var srcs=["https://api.ipify.org","https://ipv4.icanhazip.com"],i=0;
  function nx(){if(i>=srcs.length)return Promise.reject(0);return fetch(srcs[i++],{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){t=t.trim();if(!/^\d+\.\d+\.\d+\.\d+$/.test(t))throw 0;return t}).catch(nx)}return nx()}
@@ -146,7 +149,8 @@ function best(){var b=null;conns.forEach(function(c){if(c.ready&&(!b||c.lastTv>b
 function anyReady(){return conns.some(function(c){return c.ready})}
 function send(s){var b=best();if(b)b.pub(s)}
 function onMsg(m,c){
- if(m.indexOf("on ")===0){c.lastTv=lastTv=Date.now();var pr=m.slice(3).split(" ");tvState=pr[0];tvVer=pr[1]||"";
+ if(m.indexOf("on ")===0){c.lastTv=lastTv=Date.now();
+  if(SHARE){var id=SHARE;SHARE=null;c.pub("pv "+id);sentT=Date.now();try{history.replaceState(null,"",location.pathname)}catch(e){}}var pr=m.slice(3).split(" ");tvState=pr[0];tvVer=pr[1]||"";
   if(pend&&((pend==="off"&&tvState==="off")||(pend==="on"&&tvState!=="off"&&tvState!=="boot")))pend=null;ui()}
  else if(m.indexOf("t ")===0){$("ti").textContent=m.slice(2)}
  else if(m.indexOf("fs ")===0){searchSel=m.slice(3)==="1";$("sbar").classList.toggle("sel",searchSel)}
@@ -176,6 +180,7 @@ function ui(){var ok=Date.now()-lastTv<8000,ready=anyReady();$("dot").className=
  else if(pend==="off")st="끄는 중…";
  else if(pend==="on"||tvState==="boot")st="켜는 중…";
  else if(tvState==="off")st="TV 꺼짐";
+ if(Date.now()-sentT<3500)st="TV로 보냈어요";
  $("st").textContent=st;
  $("pairb").classList.toggle("hide",ok||Date.now()-bootT<6000);
  var on=ok&&tvState!=="off"&&tvState!=="boot"&&!pend;
