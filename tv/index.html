@@ -118,7 +118,7 @@ body.pm-comments #cmt{display:flex}
 #boot{position:fixed;inset:0;background:#05070b;z-index:190;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;font-size:3vh;color:#c9ced6}
 #boot i{width:7vh;height:7vh;border-radius:50%;border:.7vh solid #2a303b;border-top-color:#ff2e3b;animation:spin 0.9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-#toast{position:fixed;left:50%;bottom:8vh;transform:translateX(-50%);background:rgba(30,30,30,.92);padding:1.4vh 3vh;border-radius:3vh;font-size:2.4vh;z-index:70;opacity:0;transition:opacity .3s}
+#toast{position:fixed;left:50%;bottom:8vh;transform:translateX(-50%);background:rgba(30,30,30,.92);padding:1.4vh 3vh;border-radius:3vh;font-size:2.4vh;z-index:250;opacity:0;transition:opacity .3s}
 /* 시작 화면(아이패드에서 한 번) */
 #setup{position:fixed;inset:0;background:#0b0d12;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:24px;text-align:center}
 #setup>div{display:flex;flex-direction:column;align-items:center;gap:22px}
@@ -182,7 +182,7 @@ body.pm-comments #cmt{display:flex}
 <script>
 (function(){
 "use strict";
-var VER="1.9";
+var VER="2.0";
 var $=function(id){return document.getElementById(id)};
 var KEY=null; try{KEY=localStorage.getItem("bc_ytkey")}catch(e){}
 
@@ -211,7 +211,7 @@ function show(v){view=v;if(v!=="play"){pm="full";document.body.classList.remove(
 }
 setInterval(function(){ // 10분 동안 블랙베리 소식 없고 재생 중 아니면 대기 화면
  var ok=Date.now()-lastBB<8000; $("dot").className=ok?"ok":(mq.some(function(c){return c.ready})?"net":"");
- if(!isOff&&view==="home"&&Date.now()-lastBB>600000&&!qOpen)show("idle");
+ if(!isOff&&view==="home"&&Date.now()-lastBB>600000&&!qOpen)powerOff();
 },2000);
 
 /* ---------------- 유튜브 데이터 ---------------- */
@@ -224,15 +224,47 @@ function details(ids){if(!ids.length)return Promise.resolve([]);
  return api("videos",{part:"snippet,contentDetails,status",id:ids.join(",")}).then(function(j){
   var by={};(j.items||[]).forEach(function(v){by[v.id]=v});
   return ids.map(function(i){return by[i]}).filter(function(v){return v&&v.status&&v.status.embeddable!==false})})}
+/* ---------- 시청 기록 기반 추천 (이 아이패드에만 저장) ---------- */
+var H={v:{},q:{},rec:null};try{var hh=JSON.parse(localStorage.getItem("bc_hist")||"null");if(hh&&hh.v)H=hh}catch(e){}
+function saveH(){try{var ks=Object.keys(H.v);if(ks.length>300){ks.sort(function(a,b){return H.v[a].last-H.v[b].last});ks.slice(0,ks.length-300).forEach(function(k){delete H.v[k]})}
+ localStorage.setItem("bc_hist",JSON.stringify(H))}catch(e){}}
+function decay(t){return Math.pow(0.5,(Date.now()-(t||0))/(14*86400000))} // 2주마다 절반
+function trackStart(v){var sn=v.snippet||{},r=H.v[v.id]||(H.v[v.id]={c:sn.channelId,ct:sn.channelTitle,w:0,d:0,mx:0,n:0});r.n++;r.last=Date.now();saveH()}
+var trackN=0;
+setInterval(function(){if(view!=="play"||!P||!curVid||!H.v[curVid]||isOff)return;try{if(P.getPlayerState()!==1)return;var r=H.v[curVid];
+ r.w+=5;r.d=P.getDuration()||r.d;r.mx=Math.max(r.mx,P.getCurrentTime()||0);r.last=Date.now();if(++trackN%6===0)saveH()}catch(e){}},5000);
+function trackQuery(q){var r=H.q[q]||(H.q[q]={n:0});r.n++;r.last=Date.now();H.rec=null;saveH()}
+function comp(r){return r.d?Math.min(1,r.mx/r.d):0}
+function hasHist(){return Object.keys(H.v).length>=2||Object.keys(H.q).length>=1}
+function topChannels(n){var sc={};Object.keys(H.v).forEach(function(k){var r=H.v[k];if(!r.c)return;sc[r.c]=(sc[r.c]||0)+(r.w/60+1)*(0.4+comp(r))*decay(r.last)});
+ return Object.keys(sc).sort(function(a,b){return sc[b]-sc[a]}).slice(0,n)}
+function topQueries(n){return Object.keys(H.q).sort(function(a,b){return H.q[b].n*decay(H.q[b].last)-H.q[a].n*decay(H.q[a].last)}).slice(0,n)}
+function recIds(){
+ if(H.rec&&Date.now()-H.rec.t<3*3600000&&H.rec.ids.length)return Promise.resolve(H.rec.ids);
+ var chs=topChannels(5),qs=topQueries(2),jobs=[];
+ if(chs.length)jobs.push(api("channels",{part:"contentDetails",id:chs.join(",")}).then(function(j){
+  return Promise.all((j.items||[]).map(function(c){return api("playlistItems",{part:"contentDetails",playlistId:c.contentDetails.relatedPlaylists.uploads,maxResults:8})
+   .then(function(p){return(p.items||[]).map(function(i){return i.contentDetails.videoId})}).catch(function(){return[]})}))}).catch(function(){return[]}));
+ qs.forEach(function(q){jobs.push(api("search",{part:"id",type:"video",maxResults:10,q:q,regionCode:"KR",relevanceLanguage:"ko",videoEmbeddable:"true",order:"date"})
+  .then(function(j){return[(j.items||[]).map(function(i){return i.id.videoId})]}).catch(function(){return[]}))});
+ return Promise.all(jobs).then(function(res){var lists=[];res.forEach(function(r){r.forEach(function(l){if(l&&l.length)lists.push(l)})});
+  var out=[],seen={},k=0,more=true;
+  while(more&&out.length<36){more=false;lists.forEach(function(l){if(k<l.length){more=true;var id=l[k];var h=H.v[id];
+   if(id&&!seen[id]&&!(h&&comp(h)>0.9)){seen[id]=1;out.push(id)}}});k++}
+  H.rec={t:Date.now(),ids:out};saveH();return out})}
 function load(query,more){
  if(more&&(loading||!nextTok))return;loading=true;var my=++reqNo;
  if(!more){list=[];nextTok=null;curQuery=query;$("cards").innerHTML="";sel=-1;$("info").classList.add("hide");scrollY=0;applyScroll();msg("불러오는 중…");
-  $("ttl").textContent=query?("‘"+query+"’ 검색 결과"):"인기 동영상";}
+  $("ttl").textContent=query?("‘"+query+"’ 검색 결과"):(hasHist()?"추천":"인기 동영상");if(query)trackQuery(query);}
  var p;
  if(query){p=api("search",{part:"id",type:"video",maxResults:24,q:query,regionCode:"KR",relevanceLanguage:"ko",videoEmbeddable:"true",pageToken:more?nextTok:""})
    .then(function(j){nextTok=j.nextPageToken||null;return details((j.items||[]).map(function(i){return i.id.videoId}).filter(Boolean))})}
- else{p=api("videos",{part:"snippet,contentDetails,status",chart:"mostPopular",regionCode:"KR",maxResults:24,pageToken:more?nextTok:""})
-   .then(function(j){nextTok=j.nextPageToken||null;return(j.items||[]).filter(function(v){return!v.status||v.status.embeddable!==false})})}
+ else{var pop=function(){return api("videos",{part:"snippet,contentDetails,status",chart:"mostPopular",regionCode:"KR",maxResults:24,pageToken:more?nextTok:""})
+   .then(function(j){nextTok=j.nextPageToken||null;return(j.items||[]).filter(function(v){return!v.status||v.status.embeddable!==false})})};
+  if(!more&&hasHist()){ // 추천 먼저, 그 뒤에 인기 동영상을 이어 붙임
+   p=recIds().then(function(ids){return details(ids.slice(0,36))}).catch(function(){return[]}).then(function(rec){
+    return pop().then(function(po){var have={};rec.forEach(function(v){have[v.id]=1});return rec.concat(po.filter(function(v){return!have[v.id]}))})})}
+  else p=pop()}
  p.then(function(items){if(my!==reqNo)return;loading=false;msg(null);addCards(items);if(!list.length)msg("결과가 없어요")})
   .catch(function(e){if(my!==reqNo)return;loading=false;lastErr=e.message;msg("목록을 못 불러왔어요 · "+e.message)});
 }
@@ -293,14 +325,15 @@ window.onYouTubeIframeAPIReady=function(){
  P=new YT.Player("yt",{width:"100%",height:"100%",playerVars:{playsinline:1,controls:0,cc_load_policy:0,rel:0,modestbranding:1,iv_load_policy:3,fs:0,disablekb:1,origin:location.origin},
   events:{onReady:function(){pReady=true;readyCue()},
    onStateChange:function(e){
+    if((e.data===1||e.data===2)&&window.pubState)setTimeout(pubState,0);
     if(e.data===1&&unlocked&&e.target.__cv!==curVid){e.target.__cv=curVid;ccApply();if(!ccOn){setTimeout(ccApply,1200);setTimeout(ccApply,3500);setTimeout(ccApply,8000)}}
-    if(e.data===1&&!unlocked){unlocked=true;P.pauseVideo();P.seekTo(0,true);$("tapbar").classList.add("hide");$("setup").classList.add("hide");show("idle");toast("준비 완료 · 이제 창을 모니터로 옮겨 주세요");return}
+    if(e.data===1&&!unlocked){unlocked=true;P.pauseVideo();P.seekTo(0,true);$("tapbar").classList.add("hide");$("setup").classList.add("hide");powerOff();toast("준비 완료 · 이제 창을 모니터로 옮겨 주세요");return}
     if(e.data===0&&view==="play"){show("home")}
     },
    onError:function(e){if(view==="play"){toast("이 영상은 여기서 재생할 수 없어요");back()}}}});
 };
 function readyCue(){if(pReady&&!unlocked&&list.length&&!curVid){curVid=list[0].id;P.cueVideoById(curVid)}}
-function play(i){var v=list[i];if(!v||!P||!pReady)return;curVid=v.id;$("onm").textContent=(v.snippet&&v.snippet.title)||"";
+function play(i){var v=list[i];if(!v||!P||!pReady)return;trackStart(v);curVid=v.id;$("onm").textContent=(v.snippet&&v.snippet.title)||"";
  show("play");setPm("full");P.loadVideoById(v.id);try{P.setVolume(volume);if(volume===0)P.mute();else P.unMute()}catch(e){}curT=0;$("osd").classList.remove("show")}
 var ccOn=false;
 function ccApply(){if(!P)return;
@@ -434,7 +467,7 @@ function handle(m){lastBB=Date.now();var a=m.split(" ");if(TEST)console.log("BC 
   case "q": var qq=decodeURIComponent(a.slice(1).join(" ")).trim(); // 아이폰에서 완성된 검색어
    if(qq){closeQ();if(view==="play")setPm("browse");else show("home");load(qq)}break;
  }}
-function state(){return isOff?"off":booting?"boot":view+(view==="play"&&pm!=="full"?"-"+pm:"")+(qOpen?"q":"")}
+function state(){var vv=view;if(view==="play"){try{if(P&&P.getPlayerState()===2)vv="paused"}catch(e){}}return isOff?"off":booting?"boot":vv+(view==="play"&&pm!=="full"?"-"+pm:"")+(qOpen?"q":"")}
 window.pubState=null;function pubAll(m){mq.forEach(function(c){c.pub(m)})}
 function curTitle(){if(view==="play"){return $("onm").textContent}var v=sel>=0&&list[sel];return v&&v.snippet?v.snippet.title:""}
 function pubTitle(){pubAll("t "+curTitle())}

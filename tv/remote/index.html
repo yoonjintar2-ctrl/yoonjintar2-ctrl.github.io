@@ -23,7 +23,7 @@ html,body{height:100%;background:#0c0e13;color:#fff;overflow:hidden;font-family:
 #pw.arm{background:#e0242f}#pw.arm svg{stroke:#fff}
 #ti{flex:none;min-height:46px;font-size:15px;line-height:1.45;color:#c9ced6;text-align:center;padding:0 8px;
  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#dwrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:200px}
+#dwrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:180px}
 #dp{position:relative;width:min(74vw,34vh);aspect-ratio:1;border-radius:50%;background:#161a22}
 #dp button{position:absolute;border:0;background:none;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
 #dp .ar{width:34%;height:34%}
@@ -46,8 +46,14 @@ html,body{height:100%;background:#0c0e13;color:#fff;overflow:hidden;font-family:
 #pw.on svg{stroke:#2ecc71}
 #cc{position:absolute;right:62px;top:calc(env(safe-area-inset-top) + 2px);height:40px;padding:0 12px;border-radius:20px;border:0;background:#1a1e26;color:#8a93a3;font-size:14px;font-weight:800;letter-spacing:.04em}
 #cc.on{background:#f1f3f6;color:#111}
-#cmb{position:absolute;right:122px;top:calc(env(safe-area-inset-top) + 2px);height:40px;padding:0 12px;border-radius:20px;border:0;background:#1a1e26;color:#8a93a3;font-size:14px;font-weight:800}
-#cmb.on{background:#f1f3f6;color:#111}
+#fn{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;flex:none}
+#cmb{height:64px;border-radius:18px;border:0;background:#1a1e26;color:#fff;font-size:18px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px}
+#cmb svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2}
+#cmb.on{background:#f1f3f6;color:#111}#cmb.on svg{stroke:#111}
+#bk{flex:none;height:58px;border-radius:18px;border:0;background:#1a1e26;display:flex;align-items:center;justify-content:center}
+#bk svg{width:32px;height:32px;fill:#fff;stroke:#fff}
+#bk:active{background:#3a4252}
+#dOK svg{width:34px;height:34px;fill:#fff}
 #prog{flex:none;display:flex;align-items:center;gap:10px;font-size:12px;color:#8a93a3;font-variant-numeric:tabular-nums}
 #seek{flex:1;-webkit-appearance:none;appearance:none;height:28px;background:none;touch-action:none}
 #seek::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,#ff2e3b var(--v,0%),#2a303b var(--v,0%))}
@@ -66,22 +72,22 @@ html,body{height:100%;background:#0c0e13;color:#fff;overflow:hidden;font-family:
 </style></head><body>
 <div id="app">
  <div id="top"><div id="dot"></div><div id="code"></div></div>
- <button id="cmb">댓글</button>
  <button id="cc">CC</button>
  <button id="pw"><svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1011.2 0"/></svg></button>
  <div id="mut"></div>
  <div id="st"></div>
  <button id="pairb" class="hide">연결 코드로 연결</button>
  <div id="ti"></div>
- <div id="grid">
-  <button class="b" data-c="r"><svg viewBox="0 0 24 24"><path d="M11 6v12l-8-6zM20 6v12l-8-6z"/></svg></button>
-  <button class="b pp" data-c="p"><svg viewBox="0 0 24 24" id="ppi"><path d="M7 4l14 8-14 8z"/></svg></button>
-  <button class="b" data-c="f"><svg viewBox="0 0 24 24"><path d="M4 6v12l8-6zM13 6v12l8-6z"/></svg></button>
+ <div id="fn">
+  <button id="cmb"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" stroke-linejoin="round"/></svg>댓글</button>
   <button class="b" data-c="d"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15 12h6" fill="none" stroke-width="2.4" stroke-linecap="round"/></svg></button>
-  <button class="b" data-c="b"><svg viewBox="0 0 24 24"><path d="M9 7h7a4 4 0 010 8H8" fill="none" stroke-width="2.6" stroke-linecap="round"/><path d="M3 7l6-4.5v9z"/></svg></button>
   <button class="b" data-c="u"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15 12h6M18 9v6" fill="none" stroke-width="2.4" stroke-linecap="round"/></svg></button>
  </div>
- <div id="prog" class="hide"><span id="pt1">0:00</span><input id="seek" type="range" min="0" max="100" step="1" value="0"><span id="pt2">0:00</span></div>
+ <form id="sbar" autocomplete="off">
+  <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5" fill="none" stroke="#666" stroke-width="2.4"/><path d="M15 15l5 5" stroke="#666" stroke-width="2.4" stroke-linecap="round"/></svg>
+  <input id="q" type="search" enterkeyhint="search" placeholder="">
+  <button id="go" type="submit"><svg viewBox="0 0 24 24"><path d="M5 11h10l-4-4 1.4-1.4L19 12l-6.6 6.4L11 17l4-4H5z"/></svg></button>
+ </form>
  <div id="dwrap"><div id="dp">
   <button class="ar" id="dU" data-d="U"><svg viewBox="0 0 24 24"><path d="M12 5l9 11H3z"/></svg></button>
   <button class="ar" id="dL" data-d="L"><svg viewBox="0 0 24 24"><path d="M5 12l11-9v18z"/></svg></button>
@@ -89,18 +95,15 @@ html,body{height:100%;background:#0c0e13;color:#fff;overflow:hidden;font-family:
   <button class="ar" id="dR" data-d="R"><svg viewBox="0 0 24 24"><path d="M19 12L8 3v18z"/></svg></button>
   <button class="ar" id="dD" data-d="D"><svg viewBox="0 0 24 24"><path d="M12 19l9-11H3z"/></svg></button>
  </div></div>
- <form id="sbar" autocomplete="off">
-  <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5" fill="none" stroke="#666" stroke-width="2.4"/><path d="M15 15l5 5" stroke="#666" stroke-width="2.4" stroke-linecap="round"/></svg>
-  <input id="q" type="search" enterkeyhint="search" placeholder="">
-  <button id="go" type="submit"><svg viewBox="0 0 24 24"><path d="M5 11h10l-4-4 1.4-1.4L19 12l-6.6 6.4L11 17l4-4H5z"/></svg></button>
- </form>
+ <button id="bk"><svg viewBox="0 0 24 24"><path d="M9 7h7a4 4 0 010 8H8" fill="none" stroke-width="2.6" stroke-linecap="round"/><path d="M3 7l6-4.5v9z"/></svg></button>
+ <div id="prog" class="hide"><span id="pt1">0:00</span><input id="seek" type="range" min="0" max="100" step="1" value="0"><span id="pt2">0:00</span></div>
 </div>
 <div id="pairbox" class="hide"><p>TV 화면 오른쪽 위(또는 아이패드 시작 화면)에 있는<br>연결 코드 4자리를 입력하세요</p>
  <input id="pin" inputmode="numeric" maxlength="4" autocomplete="off"><button id="pok">연결</button><button class="x" id="pno">취소</button></div>
 <script>
 (function(){
 "use strict";
-var VER="1.9";
+var VER="2.0";
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- 연결: 중계 서버 3곳에 동시에 붙고, TV 소식이 가장 최근에 온 쪽으로 보냄 ---------- */
@@ -160,8 +163,10 @@ $("seek").addEventListener("input",function(){dragging=true;var sk=$("seek");sk.
 $("seek").addEventListener("change",function(){send("sk "+$("seek").value);setTimeout(function(){dragging=false},1200)});
 var PLAY='<path d="M7 4l14 8-14 8z"/>',PAUSE='<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
 function ui(){var ok=Date.now()-lastTv<8000,ready=anyReady();$("dot").className=ok?"ok":(ready?"net":"");
- $("prog").classList.toggle("hide",!(ok&&/^play/.test(tvState)&&Date.now()-progT<4000));$("code").style.opacity=ok?0:1;
- var pp=/^play/.test(tvState)&&ok;$("cmb").className=/comments/.test(tvState)&&ok?"on":"";$("ppi").innerHTML=pp?PAUSE:PLAY;
+ $("prog").classList.toggle("hide",!(ok&&/^(play|paused)/.test(tvState)&&Date.now()-progT<4000));$("code").style.opacity=ok?0:1;
+ $("cmb").className=/comments/.test(tvState)&&ok?"on":"";
+ var full=ok&&(tvState==="play"||tvState==="paused");
+ var okh=full?'<svg viewBox="0 0 24 24">'+(tvState==="play"?PAUSE:PLAY)+'</svg>':"OK";if($("dOK").__h!==okh){$("dOK").innerHTML=okh;$("dOK").__h=okh}
  if(pend&&Date.now()-pendT>20000)pend=null;
  var st="";
  if(!ok)st=ready?"TV를 찾는 중…":"연결 중…";
@@ -199,6 +204,7 @@ Array.prototype.forEach.call(document.querySelectorAll("#dp .ar"),function(b){va
   var go=function(){send("a "+d);rep=setTimeout(go,140)};rep=setTimeout(go,420)});
  ["pointerup","pointercancel","pointerleave"].forEach(function(t){b.addEventListener(t,function(){b.classList.remove("hit");stopRep()})})});
 $("dOK").addEventListener("click",function(){send("c")});
+$("bk").addEventListener("click",function(){send("b")});
 /* ---------- 검색: 아이폰 키보드로 입력 ---------- */
 $("sbar").addEventListener("submit",function(e){e.preventDefault();var t=$("q").value.trim();if(!t)return;
  send("q "+encodeURIComponent(t));$("q").value="";$("q").blur()});
