@@ -35,6 +35,12 @@ html,body{height:100%;background:#0c0e13;color:#fff;overflow:hidden;font-family:
 #mut{position:absolute;left:14px;top:calc(env(safe-area-inset-top) + 10px);height:40px;display:flex;align-items:center;font-size:15px;font-weight:600;color:#c9ced6}
 #st{flex:none;text-align:center;font-size:15px;font-weight:700;color:#f1c40f;min-height:20px}
 #st:empty{display:none}
+#pairb{flex:none;align-self:center;border:0;background:#1a1e26;color:#c9ced6;font-size:14px;font-weight:600;padding:9px 16px;border-radius:18px}
+#pairbox{position:fixed;inset:0;background:rgba(5,7,11,.92);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:30px;text-align:center}
+#pairbox p{color:#9aa4b2;font-size:15px;line-height:1.6}
+#pin{width:180px;font-size:34px;text-align:center;letter-spacing:.3em;padding:12px;border-radius:14px;border:0;background:#1d222c;color:#fff;-webkit-user-select:text;user-select:text}
+#pairbox button{font-size:17px;font-weight:700;padding:13px 34px;border-radius:14px;border:0;background:#ff2e3b;color:#fff}
+#pairbox .x{background:none;color:#6b7686;font-size:14px;font-weight:500;padding:4px}
 #pw.busy{animation:pulse 1s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.35}}
 #pw.on svg{stroke:#2ecc71}
@@ -42,6 +48,7 @@ html,body{height:100%;background:#0c0e13;color:#fff;overflow:hidden;font-family:
 #cc.on{background:#f1f3f6;color:#111}
 #grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;flex:none}
 .b{height:74px;border-radius:18px;background:#1a1e26;display:flex;align-items:center;justify-content:center;border:0;touch-action:manipulation}
+.hide{display:none!important}
 .b.pp{background:#2a1518}
 .b:active,.b.hit{background:#3a4252}
 .b svg{width:34px;height:34px;fill:#fff;stroke:#fff}
@@ -57,6 +64,7 @@ html,body{height:100%;background:#0c0e13;color:#fff;overflow:hidden;font-family:
  <button id="pw"><svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1011.2 0"/></svg></button>
  <div id="mut"></div>
  <div id="st"></div>
+ <button id="pairb" class="hide">연결 코드로 연결</button>
  <div id="ti"></div>
  <div id="dwrap"><div id="dp">
   <button class="ar" id="dU" data-d="U"><svg viewBox="0 0 24 24"><path d="M12 5l9 11H3z"/></svg></button>
@@ -79,20 +87,23 @@ html,body{height:100%;background:#0c0e13;color:#fff;overflow:hidden;font-family:
   <button id="go" type="submit"><svg viewBox="0 0 24 24"><path d="M5 11h10l-4-4 1.4-1.4L19 12l-6.6 6.4L11 17l4-4H5z"/></svg></button>
  </form>
 </div>
+<div id="pairbox" class="hide"><p>TV 화면 오른쪽 위(또는 아이패드 시작 화면)에 있는<br>연결 코드 4자리를 입력하세요</p>
+ <input id="pin" inputmode="numeric" maxlength="4" autocomplete="off"><button id="pok">연결</button><button class="x" id="pno">취소</button></div>
 <script>
 (function(){
 "use strict";
-var VER="1.5";
+var VER="1.7";
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- 연결: TV와 같은 공인 IP 채널 ---------- */
 var BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt"];
 var TEST=/[?&]bctest=([^&]+)/.exec(location.search);if(TEST)BROKERS=[decodeURIComponent(TEST[1])];
+var PAIR=null;try{PAIR=localStorage.getItem("bc_pair")}catch(e){}
 var tvVer="",pend=null,pendT=0,TOPIC=null,IP=null,ws=null,ready=false,buf=new Uint8Array(0),bi=0,lastTv=0,tvState="",rx=0,wait=800;
 function sha256(s){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return(x<16?"0":"")+x.toString(16)}).join("")})}
 function getIP(){if(TEST)return Promise.resolve("1.2.3.4");var srcs=["https://api.ipify.org","https://ipv4.icanhazip.com"],i=0;
  function nx(){if(i>=srcs.length)return Promise.reject(0);return fetch(srcs[i++],{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){t=t.trim();if(!/^\d+\.\d+\.\d+\.\d+$/.test(t))throw 0;return t}).catch(nx)}return nx()}
-function refreshIP(){getIP().then(function(ip){if(ip===IP)return;IP=ip;return sha256("berrycast|"+ip).then(function(h){TOPIC="bc1/"+h.slice(0,24);$("code").textContent=h.slice(0,4).toUpperCase();if(ws)ws.close()})})
+function refreshIP(){if(PAIR){sha256("berrycast-pair|"+PAIR).then(function(h){var t="bc1/p"+h.slice(0,23);if(t!==TOPIC){TOPIC=t;$("code").textContent="코드 "+PAIR;if(ws)ws.close()}});return}getIP().then(function(ip){if(ip===IP)return;IP=ip;return sha256("berrycast|"+ip).then(function(h){TOPIC="bc1/"+h.slice(0,24);$("code").textContent=h.slice(0,4).toUpperCase();if(ws)ws.close()})})
  .catch(function(){if(!TOPIC)setTimeout(refreshIP,5000)})}
 function enc(s){return new TextEncoder().encode(s)}
 function strF(s){var b=enc(s),o=new Uint8Array(b.length+2);o[0]=b.length>>8;o[1]=b.length&255;o.set(b,2);return o}
@@ -135,6 +146,7 @@ function ui(){var ok=Date.now()-lastTv<8000;$("dot").className=ok?"ok":(ready?"n
  else if(pend==="on"||tvState==="boot")st="켜는 중…";
  else if(tvState==="off")st="TV 꺼짐";
  $("st").textContent=st;
+ $("pairb").classList.toggle("hide",ok||Date.now()-bootT<6000);
  var on=ok&&tvState!=="off"&&tvState!=="boot"&&!pend;
  $("pw").className=(pend||tvState==="boot")&&ok?"busy":(on?"on":"");
  if(!ok||tvState==="off")$("ti").textContent=""}
@@ -142,6 +154,14 @@ function ui(){var ok=Date.now()-lastTv<8000;$("dot").className=ok?"ok":(ready?"n
 /* ---------- 종료: 두 번 눌러야 꺼짐 ---------- */
 $("pw").addEventListener("click",function(){if(!(Date.now()-lastTv<8000))return;send("o");pend=tvState==="off"?"on":"off";pendT=Date.now();ui()});
 $("cc").addEventListener("click",function(){send("cc")});
+var bootT=Date.now();
+$("pairb").addEventListener("click",function(){$("pin").value=PAIR||"";$("pairbox").classList.remove("hide");setTimeout(function(){$("pin").focus()},50)});
+$("pno").addEventListener("click",function(){$("pairbox").classList.add("hide")});
+$("pok").addEventListener("click",function(){var v=$("pin").value.trim();if(!/^\d{4}$/.test(v)){$("pin").value="";return}
+ PAIR=v;try{localStorage.setItem("bc_pair",v)}catch(e){}$("pairbox").classList.add("hide");$("pin").blur();bootT=Date.now();lastTv=0;refreshIP()});
+// 점을 길게 누르면 코드 다시 입력
+var dotT=null;$("top").addEventListener("pointerdown",function(){dotT=setTimeout(function(){$("pairb").click()},800)});
+$("top").addEventListener("pointerup",function(){clearTimeout(dotT)});
 /* ---------- 버튼 ---------- */
 Array.prototype.forEach.call(document.querySelectorAll(".b"),function(b){
  b.addEventListener("click",function(){send(b.getAttribute("data-c"))})});
