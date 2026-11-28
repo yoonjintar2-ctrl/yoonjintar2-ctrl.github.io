@@ -571,7 +571,7 @@ function boot(){
 }
 $("saveKey").onclick=function(){var k=$("key").value.trim();if(k.length<20){toast("키를 확인해 주세요");return}try{localStorage.setItem("bc_ytkey",k)}catch(e){}KEY=k;boot()};
 $("resetKey").onclick=function(){try{localStorage.removeItem("bc_ytkey")}catch(e){}location.reload()};
-$("start").onclick=function(){lockWake();if(!pReady||!list.length){toast(lastErr?("API 오류: "+lastErr):"잠깐만요, 아직 불러오는 중이에요");if(lastErr)load(null);readyCue();return}
+$("start").onclick=function(){lockWake();goFS();if(!pReady||!list.length){toast(lastErr?("API 오류: "+lastErr):"잠깐만요, 아직 불러오는 중이에요");if(lastErr)load(null);readyCue();return}
  readyCue();$("setup").classList.add("hide");$("pw").classList.remove("hide");$("tapbar").classList.remove("hide")};
 // 시험용: 키보드로도 조작 (맥/PC 브라우저에서 확인할 때)
 document.addEventListener("keydown",function(e){if(!$("setup").classList.contains("hide"))return;var k=e.key;
