@@ -33,7 +33,7 @@ html,body{height:100%;background:#0c0e13;color:#fff;overflow:hidden;font-family:
 #dOK{left:30%;top:30%;width:40%;height:40%;border-radius:50%;background:#252b36!important;font-size:19px;font-weight:700;color:#fff}
 #dOK:active,#dOK.hit{background:#3a4252!important}
 #mut{position:absolute;left:14px;top:calc(env(safe-area-inset-top) + 10px);height:40px;display:flex;align-items:center;font-size:15px;font-weight:600;color:#c9ced6}
-#st{flex:none;text-align:center;font-size:15px;font-weight:700;color:#f1c40f;min-height:20px}
+#st{flex:none;text-align:center;font-size:15px;font-weight:700;color:#f1c40f;min-height:20px;line-height:1.5}
 #st:empty{display:none}
 #pairb{flex:none;align-self:center;border:0;background:#1a1e26;color:#c9ced6;font-size:14px;font-weight:600;padding:9px 16px;border-radius:18px}
 #pairbox{position:fixed;inset:0;background:rgba(5,7,11,.92);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:30px;text-align:center}
@@ -61,6 +61,7 @@ html,body{height:100%;background:#0c0e13;color:#fff;overflow:hidden;font-family:
 #grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;flex:none}
 .b{height:64px;border-radius:18px;background:#1a1e26;display:flex;align-items:center;justify-content:center;border:0;touch-action:manipulation}
 .hide{display:none!important}
+body.idle #fn,body.idle #dwrap,body.idle #bk{opacity:.25;pointer-events:none}
 .b.pp{background:#2a1518}
 .b:active,.b.hit{background:#3a4252}
 .b svg{width:34px;height:34px;fill:#fff;stroke:#fff}
@@ -84,7 +85,7 @@ html,body{height:100%;background:#0c0e13;color:#fff;overflow:hidden;font-family:
   <button class="b" data-c="d"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15 12h6" fill="none" stroke-width="2.4" stroke-linecap="round"/></svg></button>
   <button class="b" data-c="u"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15 12h6M18 9v6" fill="none" stroke-width="2.4" stroke-linecap="round"/></svg></button>
  </div>
- <form id="sbar" autocomplete="off">
+ <form id="sbar" class="hide" autocomplete="off">
   <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5" fill="none" stroke="#666" stroke-width="2.4"/><path d="M15 15l5 5" stroke="#666" stroke-width="2.4" stroke-linecap="round"/></svg>
   <input id="q" type="search" enterkeyhint="search" placeholder="">
   <button id="go" type="submit"><svg viewBox="0 0 24 24"><path d="M5 11h10l-4-4 1.4-1.4L19 12l-6.6 6.4L11 17l4-4H5z"/></svg></button>
@@ -104,7 +105,7 @@ html,body{height:100%;background:#0c0e13;color:#fff;overflow:hidden;font-family:
 <script>
 (function(){
 "use strict";
-var VER="2.3";
+var VER="3.0";
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- 연결: 중계 서버 3곳에 동시에 붙고, TV 소식이 가장 최근에 온 쪽으로 보냄 ---------- */
@@ -177,18 +178,19 @@ function ui(){var ok=Date.now()-lastTv<8000,ready=anyReady();$("dot").className=
  var st="";
  if(!ok)st=ready?"TV를 찾는 중…":"연결 중…";
  else if(tvVer!==VER)st="아이패드 TV 화면을 새로고침해 주세요";
- else if(pend==="off")st="끄는 중…";
+ else if(pend==="off")st="멈추는 중…";
  else if(pend==="on"||tvState==="boot")st="켜는 중…";
- else if(tvState==="off")st="TV 꺼짐";
+ else if(tvState==="off")st="대기 중 · 유튜브 앱에서 공유하면 바로 재생돼요";
  if(Date.now()-sentT<3500)st="TV로 보냈어요";
  $("st").textContent=st;
+ document.body.classList.toggle("idle",!ok||tvState==="off");
  $("pairb").classList.toggle("hide",ok||Date.now()-bootT<6000);
  var on=ok&&tvState!=="off"&&tvState!=="boot"&&!pend;
  $("pw").className=(pend||tvState==="boot")&&ok?"busy":(on?"on":"");
  if(!ok||tvState==="off")$("ti").textContent=""}
 
 /* ---------- 종료: 두 번 눌러야 꺼짐 ---------- */
-$("pw").addEventListener("click",function(){if(!(Date.now()-lastTv<8000))return;send("o");pend=tvState==="off"?"on":"off";pendT=Date.now();ui()});
+$("pw").addEventListener("click",function(){if(!(Date.now()-lastTv<8000)||tvState==="off")return;send("o");pend="off";pendT=Date.now();ui()});
 $("cc").addEventListener("click",function(){send("cc")});
 $("cmb").addEventListener("click",function(){send("cm")});
 var bootT=Date.now();

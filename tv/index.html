@@ -119,6 +119,10 @@ body.pm-comments #cmt{display:flex}
 .dlab{font-size:1.7vh;font-weight:300;letter-spacing:.3em}
 .dval{font-size:2.2vh;font-weight:300;letter-spacing:.18em}
 .asep{width:1px;height:8vh;background:rgba(255,255,255,.5)}
+#aph{display:flex;align-items:center;gap:1.2vh;margin-top:5vh;font-size:1.7vh;letter-spacing:.3em;font-weight:300}
+#aph svg{width:2.8vh;height:2.8vh;fill:none;stroke:#fff;stroke-width:1.4;stroke-linecap:round}
+#aphd{width:1vh;height:1vh;border-radius:50%;border:1px solid #fff}
+#aph.on #aphd{background:#fff}
 #ocodew{position:absolute;right:2vh;bottom:1.6vh;font-size:1.5vh;opacity:.12;letter-spacing:.1em}
 #boot{position:fixed;inset:0;background:#05070b;z-index:190;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;font-size:3vh;color:#c9ced6}
 #boot i{width:7vh;height:7vh;border-radius:50%;border:.7vh solid #2a303b;border-top-color:#ff2e3b;animation:spin 0.9s linear infinite}
@@ -164,19 +168,21 @@ body.pm-comments #cmt{display:flex}
   <div class="asep"></div>
   <div class="ablk"><span id="d10i"></span><div class="dcol"><span class="dlab">PM10</span><span class="dval" id="d10t">—</span></div></div>
   <div class="ablk"><span id="d25i"></span><div class="dcol"><span class="dlab">PM2.5</span><span class="dval" id="d25t">—</span></div></div>
- </div></div><div id="ocodew"><b id="ocode"></b></div></div></div>
+ </div>
+ <div id="aph"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></svg><i id="aphd"></i><span id="apht">PHONE</span></div></div><div id="ocodew"><b id="ocode"></b></div></div></div>
 <div id="boot" class="hide"><i></i><div>켜는 중…</div></div>
 
 <div id="setup">
  <div id="s1" class="hide">
   <h1>유튜브 API 키</h1>
-  <p>검색과 인기 동영상 목록에 쓰여요. 이 아이패드에만 저장돼요.</p>
+  <p>댓글과 영상 정보에만 쓰여요. 이 아이패드에만 저장돼요.</p>
   <p><input id="key" placeholder="AIza…" autocomplete="off" autocapitalize="off" spellcheck="false"></p>
   <p><button id="saveKey">저장</button></p>
+  <p><button class="sub" id="skipKey">키 없이 쓰기 (댓글은 안 보여요)</button></p>
  </div>
  <div id="s2" class="hide">
   <h1>베리캐스트</h1>
-  <p>아래 버튼을 누른 다음, 나오는 영상의 ▶ 를 한 번 눌러 주세요.<br>그 뒤 이 창을 모니터로 옮기면 끝이에요.</p>
+  <p>아래 버튼을 누른 다음, 나오는 영상의 ▶ 를 한 번 눌러 주세요.<br>그 뒤 이 창을 모니터로 옮기면, 아이폰 유튜브 앱에서 공유한 영상이 여기서 재생돼요.</p>
   <p style="font-size:15px;color:#9aa4b2">아이폰 리모컨 연결 코드 <b id="pcode" style="font-size:26px;color:#fff;letter-spacing:.15em"></b></p>
   <p><button id="start">시작</button></p>
   <p><button class="sub" id="resetKey">API 키 다시 넣기</button></p>
@@ -187,7 +193,7 @@ body.pm-comments #cmt{display:flex}
 <script>
 (function(){
 "use strict";
-var VER="2.3";
+var VER="3.0";
 var $=function(id){return document.getElementById(id)};
 var KEY=null; try{KEY=localStorage.getItem("bc_ytkey")}catch(e){}
 
@@ -214,6 +220,7 @@ function show(v){view=v;if(v!=="play"){pm="full";document.body.classList.remove(
  if(v!=="play"){$("osd").classList.remove("show");}
  curShow();if(window.pubState){pubState();pubTitle()}
 }
+setInterval(function(){var c=Date.now()-lastBB<8000;$("aph").classList.toggle("on",c);$("apht").textContent=c?"CONNECTED":"WAITING"},1500);
 setInterval(function(){ // 10분 동안 블랙베리 소식 없고 재생 중 아니면 대기 화면
  var ok=Date.now()-lastBB<8000; $("dot").className=ok?"ok":(mq.some(function(c){return c.ready})?"net":"");
  if(!isOff&&view==="home"&&Date.now()-lastBB>600000&&!qOpen)powerOff();
@@ -222,7 +229,7 @@ setInterval(function(){ // 10분 동안 블랙베리 소식 없고 재생 중 �
 /* ---------------- 유튜브 데이터 ---------------- */
 var list=[],nextTok=null,curQuery=null,loading=false,reqNo=0;
 var lastErr="";
-function api(path,params){params.key=KEY;var u="https://www.googleapis.com/youtube/v3/"+path+"?"+Object.keys(params).map(function(k){return k+"="+encodeURIComponent(params[k])}).join("&");
+function api(path,params){if(!KEY)return Promise.reject(new Error("API 키 없음"));params.key=KEY;var u="https://www.googleapis.com/youtube/v3/"+path+"?"+Object.keys(params).map(function(k){return k+"="+encodeURIComponent(params[k])}).join("&");
  var ac=window.AbortController?new AbortController():null;if(ac)setTimeout(function(){ac.abort()},15000);
  return fetch(u,ac?{signal:ac.signal}:{}).then(function(r){return r.json()}).then(function(j){if(j.error)throw new Error(j.error.message||"API 오류");return j})}
 function details(ids){if(!ids.length)return Promise.resolve([]);
@@ -338,17 +345,17 @@ function setSel(i,fromCursor){if(sSel){sSel=false;$("sp").classList.remove("on")
  $("info").classList.remove("hide");if(!fromCursor)ensureVisible(i);pubTitle()}
 function ensureVisible(i){var el=$("cards").children[i];if(!el)return;var gh=$("grid").clientHeight-window.innerHeight*0.15,top=el.offsetTop,h=el.offsetHeight;
  if(top-scrollY<0)scrollY=top-10;else if(top+h-scrollY>gh)scrollY=top+h-gh+10;applyScroll()}
-function dpad(d){curT=0;curShow();
+function dpad(d){curT=0;curShow();if(view!=="play")return;
  if(view==="idle"){show("home");if(!list.length)load(null);return}
  if(view==="play"&&pm==="comments"){if(d==="L"){setPm("full");return}if(d==="R")return;cmMove(d==="U"?-1:1);return}
- if(view==="play"&&pm==="full"){if(d==="L")seek(-15);else if(d==="R")seek(15);else osd();return}
+ if(view==="play"&&pm!=="comments"){if(d==="L")seek(-15);else if(d==="R")seek(15);else osd();return}
  if(qOpen)return;if(view==="play"&&pm!=="browse")return;
  if(sSel){if(d==="D"){setSS(false);setSel(Math.max(0,sel))}else if(d==="R"&&view==="play")setPm("full");return}
  if(sel<0){setSel(0);return}
  if(d==="U"&&sel<cols()){setSS(true);return}                          // 첫 줄에서 위 → 검색창
  if(d==="R"&&view==="play"&&(sel%cols()===cols()-1||sel===list.length-1)){setPm("full");return} // 목록 오른쪽 끝에서 → 보던 영상 전체 화면
  setSel(sel+({L:-1,R:1,U:-cols(),D:cols()}[d]||0))}
-function click(){var c=$("cur");c.classList.add("dn");setTimeout(function(){c.classList.remove("dn")},120);
+function click(){if(view!=="play")return;var c=$("cur");c.classList.add("dn");setTimeout(function(){c.classList.remove("dn")},120);
  if(view==="idle"){show("home");if(!list.length)load(null);return}
  if(view==="play"&&pm==="full"){togglePlay();return}
  if(view==="play"&&pm==="comments"){cmOpen();return}
@@ -361,14 +368,15 @@ window.onYouTubeIframeAPIReady=function(){
  P=new YT.Player("yt",{width:"100%",height:"100%",playerVars:{playsinline:1,controls:0,cc_load_policy:0,rel:0,modestbranding:1,iv_load_policy:3,fs:0,disablekb:1,origin:location.origin},
   events:{onReady:function(){pReady=true;readyCue()},
    onStateChange:function(e){
+    if(e.data===1){try{var vd=P.getVideoData();if(vd&&vd.title&&!$("onm").textContent){$("onm").textContent=vd.title;pubTitle()}}catch(_){}}
     if((e.data===1||e.data===2)&&window.pubState)setTimeout(pubState,0);
     if(e.data===1&&unlocked&&e.target.__cv!==curVid){e.target.__cv=curVid;ccApply();if(!ccOn){setTimeout(ccApply,1200);setTimeout(ccApply,3500);setTimeout(ccApply,8000)}}
     if(e.data===1&&!unlocked){unlocked=true;P.pauseVideo();P.seekTo(0,true);$("tapbar").classList.add("hide");$("setup").classList.add("hide");powerOff();toast("준비 완료 · 이제 창을 모니터로 옮겨 주세요");return}
-    if(e.data===0&&view==="play"){show("home");if(!curQuery)load(null)}
+    if(e.data===0&&view==="play"){powerOff()}   // 다 보면 시계 화면으로
     },
    onError:function(e){if(view==="play"){toast("이 영상은 여기서 재생할 수 없어요");back()}}}});
 };
-function readyCue(){if(pReady&&!unlocked&&list.length&&!curVid){curVid=list[0].id;P.cueVideoById(curVid)}}
+function readyCue(){if(pReady&&!unlocked&&!curVid){curVid="jNQXAC9IVRw";P.cueVideoById(curVid)}}
 function play(i){playV(list[i])}
 function playV(v){if(!v||!P||!pReady)return;trackStart(v);curVid=v.id;$("onm").textContent=(v.snippet&&v.snippet.title)||"";
  show("play");setPm("full");P.loadVideoById(v.id);try{P.setVolume(volume);if(volume===0)P.mute();else P.unMute()}catch(e){}curT=0;$("osd").classList.remove("show")}
@@ -401,7 +409,7 @@ setInterval(function(){if(view==="play"&&P&&P.getDuration){var d=P.getDuration()
 function back(){
  if(qOpen){closeQ();return}
  if(view==="play"){
-  if(pm==="full"){setPm("browse");return}
+  if(pm==="full"||pm==="browse"){powerOff();return}
   if(pm==="comments"){var oc=cms[cmi];if(oc&&oc.open){oc.open=false;cmRender();return}setPm("full");return}
   if(pm==="browse"){try{P.stopVideo()}catch(e){}show("home");if(!curQuery)load(null);else if(sel>=0)ensureVisible(sel);return}}
  if(view==="home"&&curQuery){load(null);return}
@@ -472,6 +480,7 @@ function enter(){if(qOpen){var t=qText().trim();closeQ();if(t){if(view==="play")
 
 /* ---------------- 명령 처리 ---------------- */
 var isOff=false;
+function startPlay(){if(isOff){isOff=false;$("off").classList.add("hide");lockWake()}}
 function powerOff(){isOff=true;booting=false;$("boot").classList.add("hide");closeQ();if(view==="play"){try{P.stopVideo()}catch(e){}}show("idle");$("off").classList.remove("hide");
  ambClock();pubState()}
 var booting=false;
@@ -479,37 +488,31 @@ function powerOn(){if(!isOff)return;isOff=false;booting=true;$("off").classList.
  var t0=Date.now();if(!curQuery)load(null);else if(!list.length)load(null);
  (function wait(){if((list.length||lastErr)&&Date.now()-t0>600||Date.now()-t0>12000){booting=false;$("boot").classList.add("hide");pubState();pubTitle()}else setTimeout(wait,150)})()}
 function handle(m){lastBB=Date.now();var a=m.split(" ");if(TEST)console.log("BC "+m);
- if(a[0]==="o"){if(isOff)powerOn();else powerOff();return}
- if(a[0]==="O"){powerOn();return}
- if(isOff){if(a[0]==="hi")return;powerOn();if(a[0]!=="m")return}
+ if(a[0]==="o"||a[0]==="O"){if(!isOff)powerOff();return}   // 전원 = 재생 멈추고 대기 화면
+ if(isOff&&a[0]!=="pv"&&a[0]!=="hi"&&a[0]!=="cc"&&a[0]!=="u"&&a[0]!=="d")return; // 대기 중엔 공유 영상만 받음
  switch(a[0]){
-  case "hi": if(view==="idle"&&!isOff){show("home");if(!list.length)load(null)}pubState();pubTitle();pubAll(volMsg());pubAll("cc "+(ccOn?1:0));break;
+  case "hi": pubState();pubTitle();pubAll(volMsg());pubAll("cc "+(ccOn?1:0));break;
   case "m": moveCur(+a[1]||0,+a[2]||0);break;
   case "a": dpad(a[1]);break;
   case "c": click();break;
-  case "p": if(view==="play")togglePlay();else click();break;
+  case "p": if(view==="play")togglePlay();break;
   case "f": seek(15);break;
   case "r": seek(-15);break;
   case "u": vol(10);break;
   case "d": vol(-10);break;
   case "b": back();break;
-  case "e": enter();break;
-  case "x": bksp();break;
-  case "s": if(qOpen){qItems.push({k:"l",ch:" "});renderQ()}else if(view==="play")togglePlay();break;
-  case "h": korean=!korean;renderQ();toast(korean?"한글":"영어");break;
-  case "k": if(a[1])typeKey(decodeURIComponent(a[1]));break;
+  case "s": if(view==="play")togglePlay();break;
   case "cc": ccToggle();break;
   case "cm": cmToggle();break;
   case "pv": var vid=(a[1]||"").replace(/[^\w-]/g,"");if(!vid)break; // 아이폰 공유로 보낸 영상
-   if(isOff)powerOn();
+   startPlay();
    details([vid]).then(function(it){playV(it[0]||{id:vid,snippet:{title:""}})}).catch(function(){playV({id:vid,snippet:{title:""}})});break;
   case "sk": if(view==="play"&&P){var to=+a[1]||0;P.seekTo(Math.max(0,to),true);if(pm==="full")osd()}break;
-  case "q": var qq=decodeURIComponent(a.slice(1).join(" ")).trim(); // 아이폰에서 완성된 검색어
-   if(qq){closeQ();if(view==="play")setPm("browse");else show("home");load(qq)}break;
+
  }}
 function state(){var vv=view;if(view==="play"){try{if(P&&P.getPlayerState()===2)vv="paused"}catch(e){}}return isOff?"off":booting?"boot":vv+(view==="play"&&pm!=="full"?"-"+pm:"")+(qOpen?"q":"")}
 window.pubState=null;function pubAll(m){mq.forEach(function(c){c.pub(m)})}
-function curTitle(){if(view==="play"){return $("onm").textContent}var v=sel>=0&&list[sel];return v&&v.snippet?v.snippet.title:""}
+function curTitle(){if(view==="play"){var t=$("onm").textContent;if(!t){try{t=(P.getVideoData()||{}).title||""}catch(e){}}return t}if(isOff)return"";var v=sel>=0&&list[sel];return v&&v.snippet?v.snippet.title:""}
 function pubTitle(){pubAll("t "+curTitle())}
 function pubState(){pubAll("on "+state()+" "+VER)}
 window.pubState=pubState;
@@ -603,15 +606,15 @@ document.addEventListener("touchend",function(){if($("setup").classList.contains
 var wake=null;function lockWake(){try{if(navigator.wakeLock)navigator.wakeLock.request("screen").then(function(w){wake=w}).catch(function(){})}catch(e){}}
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")lockWake()});
 function boot(){
- if(!KEY){$("s1").classList.remove("hide");$("s2").classList.add("hide");return}
+ if(KEY===null){$("s1").classList.remove("hide");$("s2").classList.add("hide");return}
  $("s1").classList.add("hide");$("s2").classList.remove("hide");
- load(null);
  var s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";document.head.appendChild(s);
  refreshIP();mq=BROKERS.map(function(u){return new Conn(u)});
 }
 $("saveKey").onclick=function(){var k=$("key").value.trim();if(k.length<20){toast("키를 확인해 주세요");return}try{localStorage.setItem("bc_ytkey",k)}catch(e){}KEY=k;boot()};
+$("skipKey").onclick=function(){try{localStorage.setItem("bc_ytkey","")}catch(e){}KEY="";boot()};
 $("resetKey").onclick=function(){try{localStorage.removeItem("bc_ytkey")}catch(e){}location.reload()};
-$("start").onclick=function(){lockWake();goFS();if(!pReady||!list.length){toast(lastErr?("API 오류: "+lastErr):"잠깐만요, 아직 불러오는 중이에요");if(lastErr)load(null);readyCue();return}
+$("start").onclick=function(){lockWake();goFS();if(!pReady){toast("잠깐만요, 아직 불러오는 중이에요");return}
  readyCue();$("setup").classList.add("hide");$("pw").classList.remove("hide");$("tapbar").classList.remove("hide")};
 // 시험용: 키보드로도 조작 (맥/PC 브라우저에서 확인할 때)
 document.addEventListener("keydown",function(e){if(!$("setup").classList.contains("hide"))return;var k=e.key;
