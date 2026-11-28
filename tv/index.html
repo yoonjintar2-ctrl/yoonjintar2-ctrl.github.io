@@ -61,6 +61,9 @@ html,body{width:100%;height:100%;background:#000;color:#fff;overflow:hidden;
 #dot{position:fixed;right:1.4vh;top:1.4vh;width:1.2vh;height:1.2vh;border-radius:50%;background:#555;z-index:60;transition:background .3s}
 #dot.ok{background:#2ecc71}#dot.net{background:#f1c40f}
 #off{position:fixed;inset:0;background:#000;z-index:200;cursor:none}
+#boot{position:fixed;inset:0;background:#05070b;z-index:190;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;font-size:3vh;color:#c9ced6}
+#boot i{width:7vh;height:7vh;border-radius:50%;border:.7vh solid #2a303b;border-top-color:#ff2e3b;animation:spin 0.9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 #toast{position:fixed;left:50%;bottom:8vh;transform:translateX(-50%);background:rgba(30,30,30,.92);padding:1.4vh 3vh;border-radius:3vh;font-size:2.4vh;z-index:70;opacity:0;transition:opacity .3s}
 /* 시작 화면(아이패드에서 한 번) */
 #setup{position:fixed;inset:0;background:#0b0d12;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:24px;text-align:center}
@@ -92,6 +95,7 @@ html,body{width:100%;height:100%;background:#000;color:#fff;overflow:hidden;
 <div id="dot"></div>
 <div id="toast"></div>
 <div id="off" class="hide"></div>
+<div id="boot" class="hide"><i></i><div>켜는 중…</div></div>
 
 <div id="setup">
  <div id="s1" class="hide">
@@ -112,6 +116,7 @@ html,body{width:100%;height:100%;background:#000;color:#fff;overflow:hidden;
 <script>
 (function(){
 "use strict";
+var VER="1.3";
 var $=function(id){return document.getElementById(id)};
 var KEY=null; try{KEY=localStorage.getItem("bc_ytkey")}catch(e){}
 
@@ -168,6 +173,9 @@ function addCards(items){var c=$("cards"),h="";
    '<div class="tx"><div class="t">'+esc(s.title||"")+'</div><div class="c">'+esc(s.channelTitle||"")+'</div></div></div>'});
  c.insertAdjacentHTML("beforeend",h);if(sel<0&&list.length)setSel(0);else if(sel>=0&&c.children[sel])c.children[sel].classList.add("hov")}
 
+$("cards").addEventListener("click",function(e){var c=e.target.closest&&e.target.closest(".card");if(!c)return;var i=+c.getAttribute("data-i");setSel(i,true);play(i)});
+$("cards").addEventListener("mousemove",function(e){var c=e.target.closest&&e.target.closest(".card");if(c&&+c.getAttribute("data-i")!==sel)setSel(+c.getAttribute("data-i"),true)});
+$("grid").addEventListener("wheel",function(e){scrollY+=e.deltaY;applyScroll()},{passive:true});
 /* 목록 스크롤: 커서가 위/아래 끝에서 더 밀리면 스크롤 */
 var scrollY=0;
 function maxScroll(){return Math.max(0,$("cards").scrollHeight-$("grid").clientHeight)}
@@ -220,14 +228,15 @@ window.onYouTubeIframeAPIReady=function(){
 };
 function readyCue(){if(pReady&&!unlocked&&list.length&&!curVid){curVid=list[0].id;P.cueVideoById(curVid)}}
 function play(i){var v=list[i];if(!v||!P||!pReady)return;curVid=v.id;$("onm").textContent=(v.snippet&&v.snippet.title)||"";
- show("play");P.loadVideoById(v.id);curT=0;osd()}
+ show("play");P.loadVideoById(v.id);try{P.setVolume(volume);if(volume===0)P.mute();else P.unMute()}catch(e){}curT=0;osd()}
 function togglePlay(){if(!P)return;var s=P.getPlayerState();if(s===1){P.pauseVideo();big("pause")}else{P.playVideo();big("play")}}
 function seek(d){if(!P||view!=="play")return;var t=(P.getCurrentTime()||0)+d;P.seekTo(Math.max(0,t),true);big(d>0?"+15":"-15");osd()}
 var IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 var muted=false;
-function volMsg(){return "v "+(muted?"m":(IOS?"on":volume))}
-function vol(d){if(!P)return;if(IOS){muted=d<0;if(muted)P.mute();else P.unMute();big('<span style="font-size:6vh">'+(muted?"🔇":"🔊")+'</span>');$("mute").classList.toggle("hide",!muted);pubAll(volMsg());return}volume=Math.max(0,Math.min(100,volume+d));P.unMute();P.setVolume(volume);muted=volume===0;if(muted)P.mute();
- $("mute").classList.toggle("hide",!muted);big('<span style="font-size:5vh">'+volume+'%</span>');pubAll(volMsg());
+try{var sv=+localStorage.getItem("bc_vol");if(sv>=0&&sv<=100&&localStorage.getItem("bc_vol")!==null)volume=sv}catch(e){}
+function volMsg(){return "v "+(muted?"m":volume)}
+function vol(d){if(!P)return;volume=Math.max(0,Math.min(100,volume+d));P.unMute();P.setVolume(volume);muted=volume===0;if(muted)P.mute();
+ $("mute").classList.toggle("hide",!muted);big('<span style="font-size:5vh">'+volume+'%</span>');pubAll(volMsg());try{localStorage.setItem('bc_vol',volume)}catch(e){}
  $("voli").style.height=volume+"%";var v=$("vol");v.classList.add("show");clearTimeout(vol.t);vol.t=setTimeout(function(){v.classList.remove("show")},1500)}
 var ICON={play:'<svg viewBox="0 0 24 24"><path d="M7 4l14 8-14 8z"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'};
 function big(k){var b=$("big");b.innerHTML=ICON[k]||k;b.classList.add("show");clearTimeout(big.t);big.t=setTimeout(function(){b.classList.remove("show")},700)}
@@ -281,9 +290,12 @@ function enter(){if(qOpen){var t=qText().trim();closeQ();if(t){if(view==="play")
 
 /* ---------------- 명령 처리 ---------------- */
 var isOff=false;
-function powerOff(){isOff=true;closeQ();if(view==="play"){try{P.stopVideo()}catch(e){}}show("idle");$("off").classList.remove("hide");
+function powerOff(){isOff=true;booting=false;$("boot").classList.add("hide");closeQ();if(view==="play"){try{P.stopVideo()}catch(e){}}show("idle");$("off").classList.remove("hide");
  try{if(wake){wake.release();wake=null}}catch(e){}pubState()}
-function powerOn(){if(!isOff)return;isOff=false;setTimeout(pubState,0);$("off").classList.add("hide");lockWake();show("home");if(!list.length)load(null)}
+var booting=false;
+function powerOn(){if(!isOff)return;isOff=false;booting=true;$("off").classList.add("hide");$("boot").classList.remove("hide");pubState();lockWake();show("home");
+ var t0=Date.now();if(!list.length)load(null);
+ (function wait(){if((list.length||lastErr)&&Date.now()-t0>600||Date.now()-t0>12000){booting=false;$("boot").classList.add("hide");pubState();pubTitle()}else setTimeout(wait,150)})()}
 function handle(m){lastBB=Date.now();var a=m.split(" ");if(TEST)console.log("BC "+m);
  if(a[0]==="o"){if(isOff)powerOn();else powerOff();return}
  if(a[0]==="O"){powerOn();return}
@@ -307,11 +319,11 @@ function handle(m){lastBB=Date.now();var a=m.split(" ");if(TEST)console.log("BC 
   case "q": var qq=decodeURIComponent(a.slice(1).join(" ")).trim(); // 아이폰에서 완성된 검색어
    if(qq){closeQ();if(view==="play"){try{P.stopVideo()}catch(e){}}show("home");load(qq)}break;
  }}
-function state(){return isOff?"off":view+(qOpen?"q":"")}
+function state(){return isOff?"off":booting?"boot":view+(qOpen?"q":"")}
 window.pubState=null;function pubAll(m){mq.forEach(function(c){c.pub(m)})}
 function curTitle(){if(view==="play"){return $("onm").textContent}var v=sel>=0&&list[sel];return v&&v.snippet?v.snippet.title:""}
 function pubTitle(){pubAll("t "+curTitle())}
-function pubState(){pubAll("on "+state())}
+function pubState(){pubAll("on "+state()+" "+VER)}
 window.pubState=pubState;
 
 /* ---------------- 같은 와이파이 연결 (공인 IP 기준 채널 + MQTT) ---------------- */
