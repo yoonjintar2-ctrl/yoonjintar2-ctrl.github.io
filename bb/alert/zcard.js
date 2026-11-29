@@ -12,7 +12,8 @@
 // await window.__zcard() → [card]
 (function () {
   const ZEV = [
-    { d: '2026-11-17', n: '엔비디아 3분기 실적 발표' },
+    { d: '2026-12-09', n: '브로드컴 실적', obs: 1, why: 'VLSI·모틀리풀·메가경제가 핵심 일정으로 꼽고 옵션 예상 변동폭 ±12.4%(10년 평균 ±7.4%), 같은 날 FOMC' },
+    { d: '2027-02-24', n: '엔비디아 4분기 실적 발표', est: 1 },
   ];
   const etDay = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).map(x => [x.type, x.value])); return p.year + '-' + p.month + '-' + p.day; };
   const tradingDaysBetween = (a, b) => { let n = 0; const d = new Date(a + 'T12:00:00Z'), e = new Date(b + 'T12:00:00Z'); while (d < e) { d.setUTCDate(d.getUTCDate() + 1); const w = d.getUTCDay(); if (w !== 0 && w !== 6) n++; } return n; };
