@@ -12,7 +12,8 @@
 // await window.__zcard() → [card]
 (function () {
   const ZEV = [
-    { d: '2026-12-09', n: '브로드컴 실적', obs: 1, why: 'Regards·PreMarket·Investing·글로벌이코노믹이 핵심 일정으로 꼽고 옵션 예상 변동폭 ±11.0%(10년 평균 ±7.4%), 같은 날 FOMC' },
+    { d: '2026-12-14', n: '오라클 실적', obs: 1, why: 'PreMarketDaily·TradingKey·Investing·FXEmpire가 핵심 일정으로 꼽고 옵션 예상 변동폭 ±15%(2011년 이후 최대, TIKR)' },
+    { d: '2026-12-17', n: '마이크론 실적', obs: 1, why: 'PreMarketDaily·TradingKey·Investing·FXEmpire가 핵심 일정으로 꼽고 옵션 예상 변동폭 ±13.5%(10년 평균 ±7.3%, ChipDispatch)' },
     { d: '2027-02-24', n: '엔비디아 4분기 실적 발표', est: 1 },
   ];
   const etDay = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).map(x => [x.type, x.value])); return p.year + '-' + p.month + '-' + p.day; };
