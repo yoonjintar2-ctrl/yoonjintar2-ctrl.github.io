@@ -125,9 +125,9 @@ footer a{color:var(--y)}
 
 <style>
 /* 라운드 전환: 두 판이 닫히고, 라운드 이름이 찍히고, 살아남은 메뉴가 튀어나온 뒤 다시 열린다 */
-#fx{position:fixed;inset:0;z-index:20;overflow:hidden;display:grid;place-content:center;justify-items:center;gap:18px;padding:16px;cursor:pointer}
-#fx>i{position:absolute;left:-14px;right:-14px;height:calc(50% + 14px);background:var(--bg,var(--r));transition:transform .34s cubic-bezier(.6,0,.9,.4)}
-#fx>i.t{top:-14px;animation:fxT .34s cubic-bezier(.6,0,.9,.4) both}#fx>i.u{bottom:-14px;animation:fxU .34s cubic-bezier(.6,0,.9,.4) both}
+#fx{position:fixed;inset:-14px;z-index:20;overflow:hidden;display:grid;place-content:center;justify-items:center;gap:18px;padding:30px;cursor:pointer}
+#fx>i{position:absolute;left:0;right:0;height:50.2%;background:var(--bg,var(--r));transition:transform .34s cubic-bezier(.6,0,.9,.4)}
+#fx>i.t{top:0;animation:fxT .34s cubic-bezier(.6,0,.9,.4) both}#fx>i.u{bottom:0;animation:fxU .34s cubic-bezier(.6,0,.9,.4) both}
 @keyframes fxT{from{transform:translateY(-104%)}}@keyframes fxU{from{transform:translateY(104%)}}
 #fx>i img{position:absolute;inset:0;opacity:.62}
 #fx h2{position:relative;font-size:min(42vw,30vh);line-height:.95;color:var(--fg,var(--y));animation:slam .42s .3s cubic-bezier(.2,1.5,.4,1) both}
