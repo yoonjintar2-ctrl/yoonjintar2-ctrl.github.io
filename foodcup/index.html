@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>배달음식 월드컵</title>
+<meta name="description" content="배달음식 115가지 중 매번 32개를 무작위로 뽑아 겨루는 월드컵. 오늘 뭐 먹지?">
+<meta property="og:title" content="배달음식 월드컵 32강">
+<meta property="og:description" content="115가지 메뉴 중 매번 32개를 무작위로 뽑습니다. 오늘의 우승 메뉴는?">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoonjintar2-ctrl.github.io/foodcup/">
+<meta property="og:image" content="https://yoonjintar2-ctrl.github.io/foodcup/og.jpg">
+<meta name="claude:search" content="한국 배달음식 중 매번 32가지를 무작위로 뽑아 하나를 고르는 이상형 월드컵 게임. 실제 음식 사진 두 장을 보고 더 먹고 싶은 쪽을 눌러 32강부터 결승까지 진행하고, 우승 메뉴와 대진 기록을 확인한다. 노랑과 빨강의 배달 전단지 느낌. 음식 토너먼트, 메뉴 고르기, food world cup bracket.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light;--y:#ffd21f;--r:#d9201a;--k:#1c1310;--w:#fffdf5}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--y);color:var(--k);font:16px/1.55 'Noto Sans KR',sans-serif;overflow-x:clip;word-break:keep-all}
+h1,h2,h3,.d{font-family:'Do Hyeon','Noto Sans KR',sans-serif;font-weight:400;line-height:1.08;margin:0}
+img{display:block;width:100%;height:100%;object-fit:cover}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:4px solid var(--k);outline-offset:2px}
+.b{font-family:'Do Hyeon',sans-serif;font-size:21px;min-height:52px;padding:6px 24px;border-radius:8px;background:var(--r);color:#fff}
+.b.o{background:var(--w);color:var(--k)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#home header{padding:26px max(16px,4vw) 22px;display:flex;flex-wrap:wrap;gap:18px 32px;align-items:end;justify-content:space-between}
+#home h1{font-size:clamp(44px,11vw,84px);color:var(--r)}
+#home p{margin:8px 0 0;font-weight:700}
+#home nav{display:flex;flex-wrap:wrap;gap:10px}
+#all{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;background:var(--k);padding:3px 0;margin:0;list-style:none}
+#all li{position:relative;aspect-ratio:1}
+#all span{position:absolute;inset:auto 0 0;padding:20px 4px 5px 6px;color:#fff;font:clamp(14px,3.9vw,18px)/1.1 'Do Hyeon',sans-serif;background:linear-gradient(transparent,#000c)}
+@media(min-width:900px){#all{grid-template-columns:repeat(8,minmax(0,1fr))}}
+</style>
+<main id="home">
+  <header>
+    <div><h1>배달음식 월드컵</h1><p>메뉴 <b id="total"></b>가지 중 32개를 무작위로 뽑았습니다. 둘 중 더 먹고 싶은 쪽을 누르세요.</p></div>
+    <nav><button class="b" id="go32">32강 시작</button><button class="b o" id="redraw">다시 뽑기</button><button class="b o" id="go16">16강으로 짧게</button><button class="b o" id="resume" hidden>이어서 하기</button></nav>
+  </header>
+  <ul id="all" aria-label="이번 참가 메뉴 32가지"></ul>
+</main>
+
+<style>
+#game{height:100%;display:grid;grid-template-rows:auto 1fr;background:var(--k)}
+#bar{background:var(--y);display:flex;align-items:center;gap:12px;padding:8px 14px}
+#bar h2{font-size:28px;color:var(--r)}
+#bar output{font-weight:700;margin-right:auto}
+#bar button{min-height:44px;padding:0 12px;border-radius:8px;background:var(--w);font-weight:700;font-size:15px}
+#bar button:disabled{opacity:.4;cursor:default}
+#prog{position:relative;height:6px;background:#8a6f00;grid-column:1}
+#prog i{position:absolute;inset:0 auto 0 0;background:var(--r);transition:width .3s}
+#duel{position:relative;display:grid;grid-template-rows:1fr 1fr;gap:5px;overflow:hidden;min-height:0}
+#duel button{position:relative;overflow:hidden;min-height:0;transition:transform .38s cubic-bezier(.5,0,.2,1),opacity .38s}
+#duel button:focus-visible{outline:6px solid var(--y);outline-offset:-6px}
+#duel img{position:absolute;inset:0;transition:transform .5s}
+#duel span{position:absolute;inset:auto 0 0;padding:60px 18px 14px;text-align:left;color:#fff;font:clamp(38px,10vw,64px)/1.05 'Do Hyeon',sans-serif;background:linear-gradient(transparent,#000c)}
+#vs{position:absolute;left:50%;top:50%;translate:-50% -50%;width:66px;height:66px;border-radius:50%;background:var(--r);color:#fff;border:4px solid var(--y);display:grid;place-items:center;font-size:27px;pointer-events:none;transition:scale .2s;z-index:3}
+#duel.done #vs{scale:0}
+#duel .win{z-index:2}
+#duel .win img{transform:scale(1.07)}
+#duel .lose{opacity:0}
+#duel #a.lose{transform:translateY(-100%)}#duel #b.lose{transform:translateY(100%)}
+#duel #a.win{transform:translateY(calc(50% + 2px))}#duel #b.win{transform:translateY(calc(-50% - 2px))}
+#duel.in button{animation:in .28s both}
+@keyframes in{from{opacity:0;scale:.96}}
+@media(hover:hover){#duel button:hover img{transform:scale(1.04)}}
+@media(min-width:640px),(orientation:landscape){
+  #duel{grid-template:1fr/1fr 1fr}
+  #duel span{font-size:clamp(32px,5.4vw,76px);padding-inline:24px}
+  #duel #a.lose{transform:translateX(-100%)}#duel #b.lose{transform:translateX(100%)}
+  #duel #a.win{transform:translateX(calc(50% + 2px))}#duel #b.win{transform:translateX(calc(-50% - 2px))}
+}
+</style>
+<main id="game" hidden>
+  <div>
+    <div id="bar"><h2 id="rname"></h2><output id="count"></output><button id="undo">되돌리기</button><button id="quit">처음으로</button></div>
+    <div id="prog"><i></i></div>
+  </div>
+  <div id="duel">
+    <button id="a"><img alt=""><span></span></button>
+    <button id="b"><img alt=""><span></span></button>
+    <div id="vs" class="d" aria-hidden="true">VS</div>
+  </div>
+</main>
+
+<style>
+#hero{position:relative;height:min(62vh,640px);background:var(--k)}
+#hero div{position:absolute;inset:auto 0 0;padding:110px max(16px,4vw) 18px;color:#fff;background:linear-gradient(transparent,#000d)}
+#hero p{margin:0;font:24px/1.2 'Do Hyeon',sans-serif;color:var(--y)}
+#hero h1{font-size:clamp(60px,16vw,132px)}
+#res .w{padding:22px max(16px,4vw) 36px;display:grid;gap:30px}
+#res nav{display:flex;flex-wrap:wrap;gap:10px}
+#res h3{font-size:28px;margin-bottom:10px}
+#top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+#top figure{margin:0;background:var(--k);color:#fff;border-radius:8px;overflow:hidden}
+#top div{aspect-ratio:1}
+#top figcaption{padding:8px 10px 10px;font-size:14px;line-height:1.3}
+#top b{display:block;font:21px/1.15 'Do Hyeon',sans-serif}
+#path{list-style:none;margin:0;padding:0;border-top:3px solid var(--k)}
+#path li{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #1c131055}
+#path b{width:3.4em}
+#path i{flex:none;width:44px;height:44px;border-radius:6px;overflow:hidden}
+@media(min-width:900px){#res .w{grid-template-columns:1fr 1fr}#res nav{grid-column:1/-1}}
+footer{background:var(--k);color:#f3e6c8;padding:14px max(16px,4vw);font-size:14px}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}
+footer ul{margin:0 0 12px;padding:0;list-style:none;columns:2 300px;column-gap:28px}
+footer li{break-inside:avoid;padding:3px 0;overflow-wrap:anywhere}
+footer a{color:var(--y)}
+</style>
+<main id="res" hidden>
+  <div id="hero"><img alt=""><div><p>오늘의 우승</p><h1></h1></div></div>
+  <div class="w">
+    <nav><button class="b" id="again">다시 하기</button><button class="b o" id="copy">결과 복사</button><button class="b o" id="back">결승 다시 고르기</button></nav>
+    <section><h3>아쉽게 탈락</h3><div id="top"></div></section>
+    <section><h3>우승까지 이긴 상대</h3><ol id="path"></ol></section>
+  </div>
+</main>
+
+<footer id="foot"><details><summary>사진 출처와 라이선스</summary><p>모두 위키미디어 공용의 실제 음식 사진이며, 크기를 줄이고 화면에 맞게 잘라 썼습니다.</p><ul id="cred"></ul></details></footer>
+
+<script>
+{
+// [파일명, 메뉴, 사진 초점, 위키미디어 파일, 촬영자, 라이선스]
+const FOODS = [
+  ["fried", "후라이드치킨", "50% 75%", "Korean_fried_chicken_1_huraideu.jpg", "happy o'ne", "CC BY 2.0 KR"],
+  ["yang", "양념치킨", "48% 50%", "Yangnyeom-chikin_bhcChicken_1.jpg", "Jirangmoon", "CC BY-SA 4.0"],
+  ["jjajang", "짜장면", "45% 60%", "Jajangmyeon.jpg", "국립국어원", "CC BY-SA 2.0 KR"],
+  ["jjamppong", "짬뽕", "52% 55%", "Jjampong.JPG", "Alfpooh", "퍼블릭 도메인"],
+  ["tangsu", "탕수육", "48% 65%", "Tangsuyuk_(Korean_Chinese_sweet_and_sour_pork).jpg", "용스토리", "CC BY 4.0"],
+  ["pizza", "피자", "50% 50%", "Pizza-3007395.jpg", "igorovsyannykov", "CC0"],
+  ["burger", "햄버거", "36% 55%", "RedDot_Burger.jpg", "Hongreddotbrewhouse", "CC BY-SA 3.0"],
+  ["jokbal", "족발", "48% 60%", "Korean.food-Jokbal-01.jpg", "ayustety", "CC BY-SA 2.0"],
+  ["bossam", "보쌈", "56% 72%", "KOCIS_BOSSAM,_napa_wraps_with_pork_(4618280268).jpg", "Korea.net / 해외문화홍보원", "CC BY-SA 2.0"],
+  ["tteok", "떡볶이", "45% 55%", "Tteok-bokki_3.jpg", "709 K", "CC0"],
+  ["sundae", "순대", "50% 60%", "Korean.food-Sundae-01.jpg", "ayustety", "CC BY-SA 2.0"],
+  ["gimbap", "김밥", "40% 62%", "Gimbap_(pixabay).jpg", "changupn", "CC0"],
+  ["sushi", "초밥", "50% 50%", "Sushi_platter.jpg", "chidorian", "CC BY-SA 2.0"],
+  ["donkatsu", "돈까스", "50% 55%", "Tonkatsu_of_Kimukatsu.jpg", "Minseong Kim", "CC BY-SA 4.0"],
+  ["mala", "마라탕", "49% 48%", "Malatang_from_South_Korea.jpg", "오모군", "CC BY 3.0"],
+  ["samgyeop", "삼겹살", "42% 55%", "Samgyeopsal-gui.jpg", "jinsoo jang", "CC0"],
+  ["gopchang", "곱창", "42% 55%", "Gopchang_2.jpg", "뚱표아빠의 세상사는 이야기", "CC BY 4.0"],
+  ["dakbal", "닭발", "48% 75%", "Dakbal-bokkeum_2.jpg", "jyleen21", "CC0"],
+  ["jjimdak", "찜닭", "52% 50%", "Andong-jjimdak.jpg", "해외문화홍보원", "공공누리 제1유형"],
+  ["dakgalbi", "닭갈비", "55% 50%", "Korean_cuisine-Dakgalbi-01.jpg", "shizu k", "CC BY-SA 2.0"],
+  ["budae", "부대찌개", "47% 52%", "Budae_jjigae_(28587380901).jpg", "T.Tseng", "CC BY 2.0"],
+  ["kimchi", "김치찌개", "52% 48%", "Korean_stew_dish_-_Kimchi-jjigae_Kimchi_Stew_2019_(01).jpg", "한국농수산식품유통공사", "공공누리 제1유형"],
+  ["gamja", "감자탕", "44% 60%", "Gamja-tang_5.jpg", "travel oriented", "CC BY-SA 2.0"],
+  ["gukbap", "돼지국밥", "50% 50%", "돼지국밥.jpg", "Leefect", "CC BY-SA 3.0"],
+  ["naeng", "냉면", "44% 55%", "Naengmyeon_(cold_noodles).jpg", "wjlee4284", "CC BY 2.5"],
+  ["pho", "쌀국수", "52% 50%", "Phở_bò_(39425047901).jpg", "Vinnie Cartabiano", "CC BY 2.0"],
+  ["jeyuk", "제육볶음", "48% 55%", "Jeyuk-bokkeum_4.jpg", "대경라이프", "CC BY-SA 4.0"],
+  ["hoe", "모둠회", "50% 90%", "Hoe_(raw_fish).jpg", "littlepepper", "CC0"],
+  ["agu", "아귀찜", "50% 50%", "Agujjim.jpg", "Nuyos", "퍼블릭 도메인"],
+  ["bibim", "비빔밥", "49% 45%", "Dolsot-bibimbap.jpg", "Sous Chef", "CC BY 2.0"],
+  ["pasta", "파스타", "80% 50%", "Espaguetis_carbonara.jpg", "Javier Somoza", "CC BY-SA 4.0"],
+  ["yukhoe", "육회", "48% 65%", "2020-10-20_육회.jpeg", "revi", "CC BY-SA 2.0 KR"],
+  ["gangjeong", "닭강정", "50% 55%", "Dak-gangjeong_3.jpg", "hyun chun kim", "CC0"],
+  ["kkanpung", "깐풍기", "52% 65%", "Korean_cuisine-Kkanpunggi-01.jpg", "egg (Hong, Yun Seon)", "CC BY 2.0"],
+  ["bokkeumbap", "볶음밥", "50% 40%", "Chinese_fried_rice.jpg", "Archon6812", "퍼블릭 도메인"],
+  ["mapa", "마파두부", "50% 55%", "Billyfoodmabodofu3.jpg", "Archon6812", "CC BY-SA 3.0"],
+  ["yangjang", "양장피", "50% 55%", "Yangjangpi.jpg", "춘천막국수", "CC BY 4.0"],
+  ["yusan", "유산슬덮밥", "50% 50%", "Yusanseul.jpg", "최광모", "CC0"],
+  ["guobao", "꿔바로우", "50% 60%", "Guōbāoròu.jpg", "chengzhu", "CC0"],
+  ["udon", "우동", "48% 50%", "Kakeudon.jpg", "Lusheeta", "CC BY-SA 3.0"],
+  ["ramen", "라멘", "49% 50%", "Shoyu_ramen,_at_Kasukabe_Station_(2014.05.05)_1.jpg", "Lombroso", "CC BY-SA 3.0"],
+  ["gyudon", "규동", "50% 45%", "Gyuu-don_001.jpg", "Ocdp", "CC0"],
+  ["katsudon", "가츠동", "49% 50%", "Katsudon_001.jpg", "Ocdp", "CC0"],
+  ["tendon", "텐동", "50% 50%", "Tendon_by_udono_in_Tokyo.jpg", "udono", "CC BY-SA 2.0"],
+  ["curry", "카레라이스", "50% 50%", "Beef_curry_rice_003.jpg", "Ocdp", "CC0"],
+  ["okonomi", "오코노미야키", "50% 65%", "Okonomiyaki_001.jpg", "ume-y", "CC BY 2.0"],
+  ["gyukatsu", "비프카츠", "50% 55%", "Beef_cutlet_(8567066968).jpg", "pelican", "CC BY-SA 2.0"],
+  ["bulgogi", "불고기", "50% 50%", "Bulgogi_2.jpg", "국립국어원", "CC BY-SA 2.0 KR"],
+  ["galbi", "갈비구이", "50% 40%", "Korean.food-Galbi-03.jpg", "ayustety", "CC BY-SA 2.0"],
+  ["galbijjim", "갈비찜", "50% 55%", "Korean_cuisine-Galbijjim-06.jpg", "Richy!", "CC BY-SA 2.0"],
+  ["galbitang", "갈비탕", "55% 55%", "Galbitang_갈비탕_beeniru.jpg", "Beeniru", "CC BY-SA 3.0"],
+  ["samgye", "삼계탕", "50% 75%", "Samgye-tang_2.jpg", "wizdata", "CC0"],
+  ["seolleong", "설렁탕", "52% 45%", "Seolleongtang2024.jpg", "Kimhs5400", "CC BY 4.0"],
+  ["yukgae", "육개장", "50% 50%", "Korean_soup-Yukgaejang-01.jpg", "live", "CC BY 2.0"],
+  ["haejang", "선지해장국", "48% 45%", "Korean_soup-Seonjiguk-01.jpg", "SJ Yang", "CC BY-SA 2.0"],
+  ["chueo", "추어탕", "70% 50%", "Chueo-tang.jpg", "국립국어원", "CC BY-SA 2.0 KR"],
+  ["sujebi", "수제비", "50% 45%", "Sujebi.jpg", "방신애", "CC BY-SA 4.0"],
+  ["janchi", "잔치국수", "50% 50%", "Janchi-guksu.jpg", "Chloe Lim", "CC BY 2.0"],
+  ["bibimguksu", "비빔국수", "50% 60%", "Bibim-guksu.jpg", "JeongHO Suh", "CC0"],
+  ["jjol", "쫄면", "50% 45%", "Jjolmyeon_2.jpg", "국립국어원", "CC BY-SA 2.0 KR"],
+  ["mulhoe", "물회", "50% 60%", "Mulhoe.jpg", "사람냄새", "CC BY 2.0 KR"],
+  ["nakji", "낙지볶음", "50% 50%", "Nakji-bokkeum.jpg", "박家상민", "CC BY 4.0"],
+  ["ojing", "오징어볶음", "48% 70%", "오징어볶음01.jpg", "EAT&ART TARO", "CC BY-SA 4.0"],
+  ["gejang", "간장게장", "80% 50%", "Korean_seafood-Ganjang_gejang-01.jpg", "LWY, Caspian blue", "CC BY 2.0"],
+  ["pajeon", "파전", "50% 50%", "Korean_pancake-Pajeon-05.jpg", "Tales of an LA Addict (Abby)", "CC BY-SA 2.0"],
+  ["kimchijeon", "김치전", "40% 60%", "Korean_pancake-Kimchijeon-01.jpg", "Prince Roy", "CC BY 2.0"],
+  ["bindae", "빈대떡", "50% 50%", "Bindae-tteok.jpg", "해외문화홍보원", "공공누리 제1유형"],
+  ["xiangguo", "마라샹궈", "50% 70%", "Ma_La_Xiang_Guo.jpg", "我乃野云鹤", "CC BY-SA 4.0"],
+  ["menbosha", "멘보샤", "50% 70%", "Shrimp_Toast.jpg", "Neodymium+Nd", "CC BY-SA 4.0"],
+  ["takoyaki", "타코야키", "45% 55%", "Takoyaki_by_yomi955.jpg", "heiwa4126", "CC BY 2.0"],
+  ["soba", "메밀소바", "35% 60%", "一般的なざる蕎麦.jpg", "加茂川の民2", "CC0"],
+  ["sundubu", "순두부찌개", "52% 50%", "Sundubu-jjigae.jpg", "행복한 초록개구리", "CC BY 4.0"],
+  ["doenjang", "된장찌개", "52% 50%", "Doenjang-jjigae.jpg", "jyleen21", "CC0"],
+  ["makguksu", "막국수", "48% 50%", "Korean.food-Makguksu-01.jpg", "pcamp", "CC BY 2.0"],
+  ["kongguksu", "콩국수", "52% 60%", "Korean_noodles-Kongguksu-01.jpg", "egg (Hong, Yun Seon)", "CC BY 2.0"],
+  ["kimchibap", "김치볶음밥", "50% 55%", "Kimchi_fried_rice.jpg", "Sharon Ang", "CC0"],
+  ["omurice", "오므라이스", "52% 65%", "Omurice_by_Taimeiken.jpg", "Kanesue", "CC BY 2.0"],
+  ["jeonbok", "전복죽", "75% 50%", "Korean_abalone_porridge-Jeonbokjuk-02.jpg", "~Nisa", "CC BY-SA 2.0"],
+  ["mandu", "찐만두", "48% 60%", "만두.jpg", "Raven9722", "CC0"],
+  ["manduguk", "만둣국", "50% 50%", "Jaha-Manduguk.jpg", "Trainholic", "CC BY-SA 4.0"],
+  ["tteokguk", "떡국", "50% 60%", "Tteokguk.jpg", "soscs", "CC0"],
+  ["shabu", "샤부샤부", "55% 60%", "Shabu-shabu-01.jpg", "jimg944", "CC BY 2.0"],
+  ["gopjeongol", "곱창전골", "50% 50%", "Korean_cuisine-Gobchang_jeongol-01.jpg", "Alan Chan", "CC BY-SA 2.0"],
+  ["dakdori", "닭볶음탕", "50% 50%", "Korean.food-Dakbokemtang-01.jpg", "stuart_spivack", "CC BY-SA 2.0"],
+  ["dakhan", "닭한마리", "50% 40%", "Korean_cuisine-Dak_hanmari-02.jpg", "Larry", "CC BY 2.5"],
+  ["golbaengi", "골뱅이무침", "40% 50%", "Golbaengi-muchim_2.jpg", "맘앤쿡", "CC BY 2.0 KR"],
+  ["dakkkochi", "닭꼬치", "90% 55%", "Dak-kkochi.jpg", "부스트 Bost", "CC BY 4.0"],
+  ["makchang", "막창", "52% 65%", "Makchang.jpg", "채지형", "CC0"],
+  ["rabokki", "라볶이", "50% 55%", "Ra-bokki.jpg", "farmtv", "CC BY 4.0"],
+  ["kalguksu", "해물칼국수", "50% 50%", "Haemul-kal-guksu.jpg", "행복한 초록개구리", "CC BY 4.0"],
+  ["maeun", "매운탕", "50% 60%", "Korea-Gyeongju-Gampo_Port-Maeuntang-01.jpg", "Junho Jung", "CC BY 3.0"],
+  ["steak", "스테이크", "48% 75%", "Steak_with_shitaki_mushrooms.jpg", "Jon Sullivan", "퍼블릭 도메인"],
+  ["sandwich", "샌드위치", "50% 60%", "Club_sandwich_at_Café_Picnic.jpg", "JIP", "CC BY-SA 4.0"],
+  ["taco", "타코", "55% 50%", "001_Tacos_de_carnitas,_carne_asada_y_al_pastor.jpg", "Larry Miller", "CC BY-SA 2.0"],
+  ["burrito", "부리토", "28% 55%", "Burrito_with_rice.jpg", "Lauren Topor", "CC BY 2.0"],
+  ["fishchips", "피시앤칩스", "55% 50%", "Fish_and_chips_blackpool.jpg", "Matthias Meckel", "CC BY-SA 4.0"],
+  ["poke", "참치 포케", "55% 60%", "Ahi_tuna_Poke.jpeg", "Openmalware.exe", "CC BY-SA 4.0"],
+  ["quesadilla", "케사디야", "35% 50%", "Chicken_Quesadilla_dish_at_Latin_Bistro_restaurant_Summit_NJ.JPG", "Tomwsulcer", "CC0"],
+  ["lasagna", "라자냐", "45% 55%", "Lasagne_-_stonesoup.jpg", "jules / stonesoup", "CC BY 2.0"],
+  ["gambas", "감바스", "50% 50%", "Gambas_al_ajillo.jpg", "Javier Lastras", "CC BY 2.0"],
+  ["butter", "버터치킨 커리", "60% 75%", "Butter_Chicken_&_Butter_Naan_-_Home_-_Chandigarh_-_India_-_0006.jpg", "Yuvraj Singh 97", "CC BY-SA 4.0"],
+  ["buncha", "분짜", "45% 70%", "Bún_chả_Vietnamese_food.jpg", "stuart_spivack", "CC BY 2.0"],
+  ["banhmi", "반미", "50% 55%", "Bánh_mì_thịt_nướng.png", "nsaum75", "CC BY-SA 3.0"],
+  ["goicuon", "월남쌈", "50% 50%", "Homemade_spring_rolls_(7010969349).jpg", "pelican", "CC BY-SA 2.0"],
+  ["padthai", "팟타이", "50% 60%", "Phat_Thai_kung_Chang_Khien_street_stall.jpg", "Takeaway", "CC BY-SA 3.0"],
+  ["tomyum", "똠얌꿍", "48% 40%", "Tom_yam_kung_maenam.jpg", "Takeaway", "CC BY-SA 3.0"],
+  ["nasi", "나시고렝", "50% 70%", "Nasi_goreng_indonesia.jpg", "Helito", "CC BY-SA 4.0"],
+  ["unadon", "장어덮밥", "50% 50%", "Tokyo_Chikuyotei_Unadon01s2100.jpg", "663highland", "CC BY 2.5"],
+  ["tempura", "새우튀김", "50% 65%", "Tempura_01.jpg", "Yaco*", "CC BY 2.0"],
+  ["bingsu", "인절미빙수", "70% 45%", "인절미_빙수.JPG", "Db9023", "CC BY-SA 3.0"],
+  ["donut", "도넛", "50% 50%", "Glazed-Donut.jpg", "Evan-Amos", "퍼블릭 도메인"],
+  ["bungeo", "붕어빵", "50% 50%", "Boong_o_bbang.jpg", "Penny Richards", "CC BY-SA 4.0"],
+  ["hotteok", "호떡", "40% 50%", "Hotteok.jpg", "Korea.net / 해외문화홍보원", "CC BY-SA 2.0"],
+  ["xiaolong", "샤오룽바오", "40% 45%", "A_Xiaolongbao_from_The_Modern_Shanghai.jpg", "Peachyeung316", "CC BY-SA 4.0"],
+  ["sundaeguk", "순댓국", "51% 45%", "Sundae-guk.jpg", "국립국어원", "CC BY-SA 2.0 KR"]
+];
+const F = Object.fromEntries(FOODS.map(f => [f[0], f]));
+const $ = id => document.getElementById(id);
+const KEY = 'delivery-cup-v1';
+const roundName = n => n === 2 ? '결승' : n === 4 ? '4강' : n + '강';
+const put = (img, id) => { img.src = `img/${id}.jpg`; img.style.objectPosition = F[id][2]; };
+const pic = id => `<img src="img/${id}.jpg" alt="${F[id][1]}" style="object-position:${F[id][2]}">`;
+
+// 상태는 대진 순서와 고른 메뉴뿐이고, 현재 라운드는 여기서 계산한다
+let S = { order: [], picks: [] }, busy = false, drawn = [];
+
+function derive() {
+  let round = S.order, k = 0;
+  const log = [];
+  while (round.length > 1) {
+    const half = round.length / 2, won = S.picks.slice(k, k + half);
+    won.forEach((w, i) => log.push({ n: round.length, w, l: round[2 * i] === w ? round[2 * i + 1] : round[2 * i] }));
+    if (won.length < half) return { round, i: won.length, log };
+    round = won; k += half;
+  }
+  return { champ: round[0], log };
+}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+const valid = s => s && Array.isArray(s.order) && Array.isArray(s.picks) && [16, 32].includes(s.order.length) && s.order.every(x => F[x]);
+const load = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return valid(s) ? s : null; } catch { return null; } };
+
+function show(id) {
+  for (const m of ['home', 'game', 'res']) $(m).hidden = m !== id;
+  $('foot').hidden = id === 'game';
+  scrollTo(0, 0);
+}
+// 전체 메뉴를 섞어 앞의 32개만 이번 판에 쓴다
+function draw() {
+  const a = FOODS.map(f => f[0]);
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  drawn = a.slice(0, 32);
+  $('all').innerHTML = drawn.map(x => `<li>${pic(x)}<span>${F[x][1]}</span></li>`).join('');
+}
+function home() {
+  draw();
+  const s = load();
+  $('resume').hidden = !(s && s.picks.length && s.picks.length < s.order.length - 1);
+  show('home');
+}
+function start(n) {
+  S = { order: drawn.slice(0, n), picks: [] };
+  save(); render();
+}
+function render() {
+  busy = false;
+  const d = derive();
+  if (d.champ) return result(d);
+  if ($('game').hidden) show('game');
+  $('rname').textContent = roundName(d.round.length);
+  $('count').textContent = d.round.length === 2 ? '마지막 선택' : `${d.i + 1} / ${d.round.length / 2}`;
+  $('undo').disabled = !S.picks.length;
+  document.querySelector('#prog i').style.width = S.picks.length / (S.order.length - 1) * 100 + '%';
+  const box = $('duel');
+  box.className = '';
+  ['a', 'b'].forEach((s, j) => {
+    const id = d.round[2 * d.i + j], el = $(s);
+    el.className = ''; el.dataset.id = id;
+    put(el.querySelector('img'), id);
+    el.querySelector('span').textContent = F[id][1];
+  });
+  void box.offsetWidth;
+  box.classList.add('in');
+}
+function pick(side) {
+  if (busy || $('game').hidden) return;
+  busy = true;
+  S.picks.push($(side).dataset.id);
+  save();
+  $('duel').className = 'done';
+  $(side).className = 'win';
+  $(side === 'a' ? 'b' : 'a').className = 'lose';
+  setTimeout(render, matchMedia('(prefers-reduced-motion:reduce)').matches ? 120 : 620);
+}
+function undo() { if (busy || !S.picks.length) return; S.picks.pop(); save(); render(); }
+
+function result({ champ, log }) {
+  const h = $('hero');
+  put(h.querySelector('img'), champ);
+  h.querySelector('img').alt = F[champ][1];
+  h.querySelector('h1').textContent = F[champ][1];
+  const lost = n => log.filter(m => m.n === n).map(m => m.l);
+  $('top').innerHTML = [...lost(2).map(x => [x, '준우승']), ...lost(4).map(x => [x, '4강'])]
+    .map(([x, t]) => `<figure><div>${pic(x)}</div><figcaption>${t}<b>${F[x][1]}</b></figcaption></figure>`).join('');
+  $('path').innerHTML = log.filter(m => m.w === champ)
+    .map(m => `<li><b>${roundName(m.n)}</b><i>${pic(m.l)}</i>${F[m.l][1]}</li>`).join('');
+  $('copy').textContent = '결과 복사';
+  show('res');
+}
+async function copy() {
+  const { champ, log } = derive(), l = n => log.filter(m => m.n === n).map(m => F[m.l][1]).join(', ');
+  try {
+    await navigator.clipboard.writeText(`배달음식 월드컵 결과\n우승: ${F[champ][1]}\n준우승: ${l(2)}\n4강: ${l(4)}`);
+    $('copy').textContent = '복사했어요';
+  } catch { $('copy').textContent = '복사가 안 돼요'; }
+}
+
+$('total').textContent = FOODS.length;
+$('cred').innerHTML = FOODS.map(f => `<li>${f[1]}: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f[3])}" target="_blank" rel="noopener">${f[4]}</a>, ${f[5]}</li>`).join('');
+$('go32').onclick = () => start(32);
+$('go16').onclick = () => start(16);
+$('redraw').onclick = draw;
+$('resume').onclick = () => { S = load() || S; render(); };
+$('a').onclick = () => pick('a');
+$('b').onclick = () => pick('b');
+$('undo').onclick = $('back').onclick = undo;
+$('quit').onclick = $('again').onclick = () => { if (!busy) home(); };
+$('copy').onclick = copy;
+addEventListener('keydown', e => {
+  if ($('game').hidden) return;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); pick('a'); }
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); pick('b'); }
+});
+home();
+}
+</script>
+</body>
+</html>
