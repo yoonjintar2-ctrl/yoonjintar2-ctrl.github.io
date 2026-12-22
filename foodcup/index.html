@@ -123,6 +123,41 @@ footer a{color:var(--y)}
   </div>
 </main>
 
+<style>
+/* 라운드 전환: 두 판이 닫히고, 라운드 이름이 찍히고, 살아남은 메뉴가 튀어나온 뒤 다시 열린다 */
+#fx{position:fixed;inset:0;z-index:20;overflow:hidden;display:grid;place-content:center;justify-items:center;gap:18px;padding:16px;cursor:pointer}
+#fx>i{position:absolute;left:-14px;right:-14px;height:calc(50% + 14px);background:var(--bg,var(--r));transition:transform .34s cubic-bezier(.6,0,.9,.4)}
+#fx>i.t{top:-14px;animation:fxT .34s cubic-bezier(.6,0,.9,.4) both}#fx>i.u{bottom:-14px;animation:fxU .34s cubic-bezier(.6,0,.9,.4) both}
+@keyframes fxT{from{transform:translateY(-104%)}}@keyframes fxU{from{transform:translateY(104%)}}
+#fx>i img{position:absolute;inset:0;opacity:.62}
+#fx h2{position:relative;font-size:min(42vw,30vh);line-height:.95;color:var(--fg,var(--y));animation:slam .42s .3s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes slam{0%{transform:scale(3.4) rotate(-9deg);opacity:0}55%{opacity:1}100%{transform:none;opacity:1}}
+#fx p{position:relative;margin:0;font:clamp(22px,6vw,32px)/1.2 'Do Hyeon',sans-serif;color:#fff;text-align:center;animation:up .3s .62s both}
+@keyframes up{from{transform:translateY(24px);opacity:0}}
+#fx ul{position:relative;list-style:none;margin:0;padding:0;display:grid;gap:6px;grid-template-columns:repeat(var(--c),minmax(0,1fr));width:min(92vw,var(--w))}
+#fx li{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--k);animation:pop .36s calc(.62s + var(--i)*var(--d)) cubic-bezier(.2,1.7,.4,1) both}
+@keyframes pop{from{transform:scale(0) rotate(-14deg)}}
+#fx li span{position:absolute;inset:auto 0 0;padding:18px 7px 6px;color:#fff;font:clamp(15px,4.2vw,26px)/1.1 'Do Hyeon',sans-serif;background:linear-gradient(transparent,#000c)}
+#fx.final p{position:absolute;margin:0;left:0;right:0;padding-inline:16px;font-size:clamp(40px,12vw,84px);text-shadow:0 3px 14px #000a}
+#fx.final p.t{top:12%}#fx.final p.u{bottom:12%}
+#fx.final h2{text-shadow:0 4px 0 var(--r),0 8px 26px #000a}
+#fx.out>i.t{animation:none;transform:translateY(-104%)}#fx.out>i.u{animation:none;transform:translateY(104%)}
+#fx.out>:not(i){animation:gone .22s both}
+@keyframes gone{to{transform:scale(1.25);opacity:0}}
+#fx.hit{animation:shake .3s .5s}
+@keyframes shake{20%{translate:-9px 6px}40%{translate:8px -6px}60%{translate:-6px -4px}80%{translate:4px 3px}}
+/* 우승 */
+#res.won #hero{overflow:hidden}
+#res.won #hero img{animation:zoom .8s cubic-bezier(.2,.8,.2,1) both}@keyframes zoom{from{transform:scale(1.5)}}
+#res.won #hero h1{transform-origin:0 100%;animation:slam .5s .25s cubic-bezier(.2,1.5,.4,1) both}
+#conf{position:fixed;inset:0;z-index:15;pointer-events:none;overflow:hidden}
+#conf i{position:absolute;top:-24px;animation:fall linear both}
+@keyframes fall{to{transform:translate(var(--x),110vh) rotate(var(--a))}}
+@media (prefers-reduced-motion:reduce){#conf{display:none}}
+</style>
+<div id="fx" hidden></div>
+<div id="conf" hidden></div>
+
 <footer id="foot"><details><summary>사진 출처와 라이선스</summary><p>모두 위키미디어 공용의 실제 음식 사진이며, 크기를 줄이고 화면에 맞게 잘라 썼습니다.</p><ul id="cred"></ul></details></footer>
 
 <script>
@@ -249,8 +284,9 @@ const F = Object.fromEntries(FOODS.map(f => [f[0], f]));
 const $ = id => document.getElementById(id);
 const KEY = 'delivery-cup-v1';
 const roundName = n => n === 2 ? '결승' : n === 4 ? '4강' : n + '강';
-const put = (img, id) => { img.src = `img/${id}.jpg`; img.style.objectPosition = F[id][2]; };
-const pic = id => `<img src="img/${id}.jpg" alt="${F[id][1]}" style="object-position:${F[id][2]}">`;
+const src = id => `img/${id}.jpg${id === 'bungeo' ? '?2' : ''}`;
+const put = (img, id) => { img.src = src(id); img.style.objectPosition = F[id][2]; };
+const pic = id => `<img src="${src(id)}" alt="${F[id][1]}" style="object-position:${F[id][2]}">`;
 
 // 상태는 대진 순서와 고른 메뉴뿐이고, 현재 라운드는 여기서 계산한다
 let S = { order: [], picks: [] }, busy = false, drawn = [];
@@ -312,6 +348,50 @@ function render() {
   void box.offsetWidth;
   box.classList.add('in');
 }
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+let skip = null;
+// 새 라운드에 들어갈 때만 부른다. 화면을 누르면 바로 넘어간다
+function stage(d) {
+  const n = d.round.length, fx = $('fx'), last = n === 2;
+  const look = { 16: ['#d9201a', '#ffd21f'], 8: ['#1c1310', '#ffd21f'], 4: ['#ffd21f', '#d9201a'], 2: ['#1c1310', '#ffd21f'] }[n];
+  fx.style.setProperty('--bg', look[0]); fx.style.setProperty('--fg', look[1]);
+  fx.className = last ? 'final hit' : 'hit';
+  fx.innerHTML = last
+    ? `<i class="t">${pic(d.round[0])}</i><i class="u">${pic(d.round[1])}</i><p class="t">${F[d.round[0]][1]}</p><h2>결승</h2><p class="u">${F[d.round[1]][1]}</p>`
+    : `<i class="t"></i><i class="u"></i><h2>${n}강</h2><p${n === 4 ? ' style="color:var(--k)"' : ''}>살아남은 메뉴 ${n}가지</p>
+       <ul style="--c:${n === 4 ? 2 : 4};--w:${n === 16 ? '46vh' : n === 8 ? '80vh' : '46vh'};--d:${n === 16 ? '.035s' : n === 8 ? '.07s' : '.13s'}">${d.round.map((x, i) => `<li style="--i:${i}">${pic(x)}${n < 16 ? `<span>${F[x][1]}</span>` : ''}</li>`).join('')}</ul>`;
+  fx.hidden = false;
+  try { navigator.vibrate?.(last ? [40, 60, 90] : 40); } catch {}
+  // 판이 닫힌 뒤 뒤쪽 화면을 다음 대결로 바꿔 둔다
+  const swap = setTimeout(() => { render(); busy = true; }, 420);
+  let ended = false;
+  const end = () => {
+    if (ended) return; ended = true; skip = null;
+    clearTimeout(swap); clearTimeout(hold);
+    render(); busy = true;
+    fx.className = last ? 'final out' : 'out';
+    setTimeout(() => { fx.hidden = true; fx.innerHTML = ''; busy = false; }, calm.matches ? 0 : 340);
+  };
+  const hold = setTimeout(end, calm.matches ? 1100 : last ? 2500 : 2200);
+  skip = end;
+}
+function party() {
+  $('res').classList.remove('won'); void $('res').offsetWidth; $('res').classList.add('won');
+  const c = $('conf'), col = ['#ffd21f', '#d9201a', '#fffdf5', '#1c1310', '#ff8a1f'];
+  c.innerHTML = Array.from({ length: 90 }, (_, i) => {
+    const w = 7 + Math.random() * 9;
+    return `<i style="left:${Math.random() * 100}%;width:${w}px;height:${w * (i % 3 ? 1.7 : 1)}px;border-radius:${i % 3 ? 2 : 50}${i % 3 ? 'px' : '%'};background:${col[i % 5]};--x:${Math.random() * 160 - 80}px;--a:${Math.random() * 1400 - 700}deg;animation-duration:${1.8 + Math.random() * 1.8}s;animation-delay:${Math.random() * .9}s"></i>`;
+  }).join('');
+  c.hidden = false;
+  try { navigator.vibrate?.([60, 50, 60, 50, 140]); } catch {}
+  setTimeout(() => { c.hidden = true; c.innerHTML = ''; }, 4800);
+}
+function advance() {
+  const d = derive();
+  if (d.champ) { render(); party(); }
+  else if (d.i === 0) stage(d);
+  else render();
+}
 function pick(side) {
   if (busy || $('game').hidden) return;
   busy = true;
@@ -320,7 +400,7 @@ function pick(side) {
   $('duel').className = 'done';
   $(side).className = 'win';
   $(side === 'a' ? 'b' : 'a').className = 'lose';
-  setTimeout(render, matchMedia('(prefers-reduced-motion:reduce)').matches ? 120 : 620);
+  setTimeout(advance, calm.matches ? 120 : 620);
 }
 function undo() { if (busy || !S.picks.length) return; S.picks.pop(); save(); render(); }
 
@@ -335,6 +415,7 @@ function result({ champ, log }) {
   $('path').innerHTML = log.filter(m => m.w === champ)
     .map(m => `<li><b>${roundName(m.n)}</b><i>${pic(m.l)}</i>${F[m.l][1]}</li>`).join('');
   $('copy').textContent = '결과 복사';
+  $('res').classList.remove('won');
   show('res');
 }
 async function copy() {
@@ -356,8 +437,10 @@ $('b').onclick = () => pick('b');
 $('undo').onclick = $('back').onclick = undo;
 $('quit').onclick = $('again').onclick = () => { if (!busy) home(); };
 $('copy').onclick = copy;
+$('fx').onclick = () => skip?.();
 addEventListener('keydown', e => {
   if ($('game').hidden) return;
+  if (skip && (e.key === 'Enter' || e.key === ' ' || e.key.startsWith('Arrow'))) { e.preventDefault(); return skip(); }
   if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); pick('a'); }
   if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); pick('b'); }
 });
