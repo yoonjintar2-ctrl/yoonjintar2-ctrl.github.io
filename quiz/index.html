@@ -82,7 +82,7 @@ label{font-weight:700}select{font:inherit;min-height:48px;border-radius:14px;bor
 <script>{
 const Q=[["세상에서 가장 빠른 닭은?","후다닥","급하게 뛰어가는 소리"],["세상에서 가장 가난한 왕은?","최저임금","임금은 임금인데…"],["아몬드가 죽으면?","다이아몬드","영어로 '죽다'"],["왕이 궁에 들어가기 싫을 때 하는 말은?","궁시렁궁시렁|궁시렁","투덜투덜과 비슷한 말"],["자동차를 톡 하고 치면?","카톡","매일 쓰는 앱"],["바나나가 웃으면?","바나나킥","노란 과자"],["신발이 화나면?","신발끈","화가 나면 '끈'해요"],["맥주가 죽기 전에 남긴 말은?","유언비어","비어는 영어로 맥주"],["반성문을 영어로 하면?","글로벌","글로 받는 벌"],["고기를 먹을 때마다 따라오는 개는?","이쑤시개","식당 계산대 옆에 있어요"],["오리가 얼면?","언덕","오리는 영어로 덕"],["소금의 유통기한은?","천일염|천일|1000일|1000일염","며칠일까요?"],["전화기로 세운 건물은?","콜로세움","로마에 있어요"],["얼음이 죽으면?","다이빙","수영장에서 하는 것"],["서울이 추우면?","서울시립대|서울시립대학교","대학교 이름"],["사람의 몸무게가 가장 많이 나갈 때는?","철들때|철들|철이들때","어른이 됐다는 뜻"],["깨뜨리고도 칭찬받는 것은?","신기록|기록","올림픽에서 자주 나와요"],["비가 한 시간 동안 내리면?","추적60분|추적육십분","시사 프로그램"],["할아버지가 가장 좋아하는 돈은?","할머니","머니!"],["물고기의 반대말은?","불고기","물의 반대는?"],["미소의 반대말은?","당기소","문에 붙은 말을 떠올려 보세요"],["눈이 녹으면?","눈물","슬플 때 나는 것"],["소나무가 삐지면?","칫솔|칫솔나무","소나무의 다른 이름은 '솔'"],["세상에서 가장 추운 바다는?","썰렁해","아재개그를 들었을 때 반응"],["세상에서 가장 뜨거운 바다는?","열바다|열받아","화났을 때 하는 말"],["공이 웃으면?","풋볼","웃음을 참다 터지는 소리"],["도둑이 가장 좋아하는 아이스크림은?","보석바","반짝반짝"],["도둑이 가장 싫어하는 아이스크림은?","누가바","들키면 안 되니까"],["세상에서 가장 억울한 도형은?","원통","억울하고 ○○하다"],["소가 계단을 오르면?","소오름|소름","팔에 돋는 것"],["병아리가 가장 잘 먹는 약은?","삐약","병아리 울음소리"],["개가 사람을 가르치면?","개인지도","과외 선생님이 하는 일"]];
 const $=i=>document.getElementById(i),KEY='nonsense-quiz-v2',wait=ms=>new Promise(r=>setTimeout(r,ms));
-let S={ph:'num',n:0,pl:[],qs:[],i:0,hint:0,done:0,seen:[]},buzz=-1,pend='',last=-1,one=null,sp=0,talk=0,cut=0,bt=0,tk=0,micOK=0,rec=null,tts=null,ac=null;const au=new Audio();au.preload='auto';
+let S={ph:'num',n:0,pl:[],qs:[],i:0,hint:0,done:0,seen:[]},buzz=-1,pend='',last=-1,one=null,sp=0,talk=0,cut=0,vars=[],bt=0,lt=0,ht=0,tk=0,micOK=0,rec=null,tts=null,ac=null;const au=new Audio();au.preload='auto';
 const SR=self.SpeechRecognition||self.webkitSpeechRecognition;
 let streak=[-1,0];const any=(...a)=>a[Math.random()*a.length|0];
 // 진행자 멘트
@@ -94,41 +94,55 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const norm=s=>s.toLowerCase().replace(/[^0-9a-z가-힣]/g,''),jamo=s=>s.normalize('NFD');
 const dist=(a,b)=>{a=jamo(a);b=jamo(b);let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=c}return p[b.length]/Math.max(a.length,b.length,1)};
 const cur=()=>Q[S.qs[S.i]],ansOf=q=>q[1].split('|')[0];
-const hit=(s,q)=>{const t=s.replace(/^(정답은|정답|답은)/,'').replace(/(입니다|이에요|예요|이요|요)$/,'');return q[1].split('|').some(a=>s.includes(a)||(a.length>2&&dist(t,a)<=.2))};
+const near=(s,a)=>{if(a.length<3)return false;for(let i=0;i<=Math.max(0,s.length-a.length);i++)for(const n of[a.length,a.length+1])if(dist(s.slice(i,i+n),a)<=.25)return true;return false};
+const hit=(s,q)=>{const t=s.replace(/^(정답은|정답|답은)/,'').replace(/(입니다|이에요|예요|이요|요)$/,'');return q[1].split('|').some(a=>s.includes(a)||near(t,a))};
 const segs=s=>{const m=[];S.pl.forEach((p,k)=>p.al.forEach(a=>{for(let i=s.indexOf(a);i>=0;i=s.indexOf(a,i+1))m.push({k,i,e:i+a.length})}));m.sort((a,b)=>a.i-b.i||b.e-a.e);
  const o=[];for(const x of m)if(!o.length||x.i>=o[o.length-1].e)o.push(x);if(o.length)return o.map((x,j)=>({k:x.k,rest:s.slice(x.e,o[j+1]?.i)}));
  const c=S.pl.map((p,k)=>{let b={k,d:9,rest:''};for(const a of p.al)if(a.length>1)for(const n of[a.length,a.length+1]){const d=dist(s.slice(0,n),a);if(d<b.d)b={k,d,rest:s.slice(n)}}return b}).sort((a,b)=>a.d-b.d);
  return c[0]?.d<=.34&&!(c[1]?.d-c[0].d<.06)?[c[0]]:[{k:-1,rest:s}]};
-const parse=t=>{const s=norm(t);return segs(s).map(w=>({raw:t,s,k:w.k,rest:w.k<0?s:w.rest.replace(/^(입니다|이에요|예요|이요|요|님|네|정답은|정답|답은)+/,'')}))};
+const parse=t=>{const s=norm(t);return segs(s).map(w=>({raw:t,s,k:w.k,rest:w.k<0?s:w.rest.replace(/(네|내|예)?정답은(요)?/g,'').replace(/^(입니다|이에요|예요|이요|요|님|네|정답은|정답|답은)+/,'')}))};
 const pick=a=>{const q=cur(),p=a.flatMap(parse).filter((x,i,l)=>buzz<0||x.k<0||x.k===buzz||!l.some(y=>y.k<0||y.k===buzz));return p.find(x=>x.k>=0&&S.pl[x.k].tr<2&&hit(x.rest,q))||p.find(x=>x.k<0&&hit(x.rest,q))||p.find(x=>x.k>=0&&x.rest)||p[0]};
 const tone=(f,t,d,ty)=>{try{ac??=new(self.AudioContext||self.webkitAudioContext)();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+t;o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(.16,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)}catch{}};
 const ding=()=>[784,988,1319].forEach((f,i)=>tone(f,i*.12,.4,'triangle')),buz=()=>[0,.22].forEach(t=>tone(130,t,.18,'square'));
 const mood=c=>{$('stage').classList.remove('good','bad');if(c){void $('stage').offsetWidth;$('stage').classList.add(c)}};
 function quiet(){sp++;talk=0;au.onended=au.onerror=au.onpause=null;au.pause();$('stage').classList.remove('talk')}
-function hush(){tk++;if(rec){rec.onend=rec.onresult=rec.onerror=null;try{rec.abort()}catch{}rec=null}quiet();draw()}
+// 듣던 것을 끊는다. 바로 다시 켜면 기기가 거부하므로 끊은 시각을 적어 둔다
+let kt=0;function kill(){if(rec){rec.onstart=rec.onaudiostart=rec.onspeechstart=rec.onend=rec.onresult=rec.onerror=null;try{rec.abort()}catch{}rec=null;kt=Date.now()}}
+function hush(){tk++;kill();quiet();draw()}
 // 녹음해 둔 사회자 멘트(voice.js)를 차례로 재생
 const clip=(k,me)=>new Promise(r=>{const b=self.VOICE?.[k];if(!b)return r();const t=setTimeout(r,9000),f=()=>{clearTimeout(t);r()};au.onended=au.onerror=f;au.onpause=()=>{if(me===sp&&!au.ended)setTimeout(()=>{if(me===sp&&au.paused&&!au.ended)au.play().catch(f)},120)};au.src='data:audio/mpeg;base64,'+b;au.play().catch(()=>me===sp?setTimeout(f,900):f())});
 async function say(ks,show){if(show)$('bub').textContent=show;$('stage').classList.add('talk');const me=++sp;for(const k of[].concat(ks)){if(me!==sp)return false;if(k)await clip(k,me)}
  if(me===sp){au.onpause=null;$('stage').classList.remove('talk')}return me===sp}
-function noMic(){if(micOK<0)return;micOK=-1;$('nomic').hidden=false;if(rec){rec.onend=rec.onresult=rec.onerror=null;try{rec.abort()}catch{}rec=null}$('heard').textContent='';draw();if(S.ph!=='in')say('nomic')}
+function noMic(){if(micOK<0)return;micOK=-1;$('nomic').hidden=false;kill();$('heard').textContent='';draw();if(S.ph!=='in')say('nomic')}
+const CMD=/^(패스|통과|힌트|다시|한번더)(요|주세요|말해주세요|들려주세요)?$/;
 function listen(auto=0){if(!SR||micOK<0){if(!auto)noMic();return}
- const me=tk,r=rec=new SR();r.lang='ko-KR';r.maxAlternatives=5;r.interimResults=true;let got=null,err='',tm=0,up=0;setTimeout(()=>{if(rec===r&&!up){$('st').textContent='마이크 허용 창이 뜨면 “허용”을 눌러 주세요';$('st').className='ok'}},1500);setTimeout(()=>{if(rec===r&&!up)noMic()},25000);r.onstart=r.onaudiostart=()=>{up=1;$('st').textContent='마이크 켜짐';$('st').className='ok'};r.onspeechstart=()=>{$('st').textContent='목소리가 들려요!'};
- const go=a=>{clearTimeout(tm);if(me===tk){micOK=1;input(a,1)}};
- r.onresult=e=>{if(me!==tk||talk&&S.ph!=='q')return;const rs=[...e.results],t=rs.map(x=>x[0].transcript).join(' ');$('heard').textContent='“'+t+'”';clearTimeout(tm);micOK=1;
-  got=rs.length===1?[...rs[0]].map(a=>a.transcript):[t];const fin=rs.every(x=>x.isFinal);if(fin&&S.ph!=='q')return go(got);
-  if(S.ph==='q'){const c=buzz<0?called(got):-1;if(talk&&c<0){got=null;return}if(c>=0)lock(c);if(fin)return go(got);const x=pick(got),k=buzz>=0?buzz:x.k>=0?x.k:S.pl.length===1?0:-1;
-   if(k>=0&&S.pl[k].tr<2&&hit(x.rest,cur()))return go(got);
-   if(k>=0&&x.rest)tm=setTimeout(go,900,got)}else tm=setTimeout(go,700,got)};
+ const me=tk,r=rec=new SR();r.continuous=true;r.echo=talk>0;r.vars=[];r.from=0;r.clean=buzz>=0;r.lang='ko-KR';r.maxAlternatives=5;r.interimResults=true;let got=null,err='',tm=0,up=0;setTimeout(()=>{if(rec===r&&!up){$('st').textContent='마이크 허용 창이 뜨면 “허용”을 눌러 주세요';$('st').className='ok'}},1500);setTimeout(()=>{if(rec===r&&!up)noMic()},25000);r.onstart=r.onaudiostart=()=>{up=r.up=1;micOK=1;$('st').textContent='마이크 켜짐';$('st').className='ok'};r.onspeechstart=()=>{$('st').textContent='목소리가 들려요!'};
+ const go=a=>{clearTimeout(tm);if(me===tk){micOK=1;vars=r.vars;input(a,1)}};
+ // 문제 중 들린 말 판단: 이름이 들리면 그 사람 차례, 정답이면 즉시 채점, 관계없는 소리(사회자 목소리·잡담)는 버린다
+ const quiz=(fin,len)=>{const c=buzz<0?called(got):-1,skip=()=>{r.from=len;got=null};
+  if(c>=0&&pend)return go(got);if(talk&&c<0){if(fin)skip();got=null;return}if(c>=0)lock(c);
+  const x=pick(got),one1=S.pl.length===1&&!r.echo,k=buzz>=0?buzz:x.k>=0?x.k:one1?0:-1,ok=hit(x.rest,cur());
+  if(k>=0&&S.pl[k].tr<2&&ok)return go(got);
+  if(k>=0&&x.rest&&(x.k===k||r.clean||one1)){if(fin)go(got);else tm=setTimeout(go,Math.max(1500,lt+2200-Date.now()),got);return}
+  if(!fin)return;if(k<0&&!pend&&(ok||CMD.test(x.s)))return go(got);skip();if(buzz>=0)r.clean=true};
+ r.onresult=e=>{if(me!==tk||talk&&S.ph!=='q')return;const all=[...e.results],rs=all.slice(r.from);if(!rs.length)return;
+  const t=rs.map(x=>x[0].transcript).join(' '),fin=rs.every(x=>x.isFinal);if(!talk)$('heard').textContent='“'+t+'”';clearTimeout(tm);r.vars.push(t);if(!talk)ht=Date.now();
+  got=rs.length===1?[...rs[0]].map(a=>a.transcript):[t];
+  if(S.ph==='q')quiz(fin,all.length);else if(fin)go(got);else if(S.ph!=='num'||got.some(count))tm=setTimeout(go,1100,got)};
  r.onerror=e=>err=e.error;
- r.onend=()=>{if(me!==tk||rec!==r)return;rec=null;if(got)go(got);else if(/not-allowed|audio-capture|service-not/.test(err)){noMic()}else if(talk)setTimeout(()=>me===tk&&!rec&&listen(1),150);else if(auto&&auto<6&&!S.done)listen(auto+1);else{$('heard').textContent='못 들었어요. 버튼을 누르고 다시 말해 주세요.';draw();if(/network/.test(err))$('heard').textContent='음성 인식 서버에 연결하지 못했어요. 인터넷을 확인해 주세요.';else say('deaf')}};
- try{r.start()}catch{rec=null;return noMic()}draw()}
+ r.onend=()=>{if(me!==tk||rec!==r)return;rec=null;clearTimeout(tm);if(got&&S.ph==='q'){quiz(true,0);if(me!==tk)return}else if(got)return go(got);if(/not-allowed|audio-capture|service-not/.test(err)){noMic()}else if(err==='aborted'||talk)setTimeout(()=>me===tk&&!rec&&listen(1),err==='aborted'?300:0);else if(auto&&auto<(S.ph==='q'?40:4)&&!S.done)listen(auto+1);else{$('heard').textContent='못 들었어요. 버튼을 누르고 다시 말해 주세요.';draw();if(/network/.test(err))$('heard').textContent='음성 인식 서버에 연결하지 못했어요. 인터넷을 확인해 주세요.';else say('deaf')}};
+ const st=()=>{if(rec===r)try{r.start()}catch{rec=null;noMic()}},d=kt+300-Date.now();d>0?setTimeout(st,d):st();draw()}
 // 구호(이름)를 외친 사람에게 8초 동안 단독 기회
-function lock(k){if(talk){cut=1;quiet()}buzz=k;tone(880,0,.12,'triangle');$('bub').textContent='네, '+S.pl[k].n+' 님! 정답은?';const id=++bt;if(micOK>0)setTimeout(()=>{if(id===bt&&buzz===k&&S.ph==='q'&&!S.done&&!$('tx').value){hush();$('heard').textContent='시간 초과';judge(k,'시간초과')}},8000);draw();say('buzz')}
+function lock(k){if(talk){if(talk>1)cut=1;quiet()}buzz=k;lt=Date.now();tone(880,0,.12,'triangle');$('bub').textContent='네, '+S.pl[k].n+' 님! 정답은?';const id=++bt,chk=()=>{if(id!==bt||buzz!==k||S.ph!=='q'||S.done||$('tx').value)return;if(Date.now()-ht<1600)return setTimeout(chk,800);hush();$('heard').textContent='시간 초과';judge(k,'시간초과')};if(micOK>0)setTimeout(chk,8000);draw()}
 // 문제를 읽는 동안에도 듣는다: 이때는 등록된 이름에만 반응
-async function read(pre=[]){talk=1;if(micOK>0)listen(1);if(!await say([].concat(pre,'q'+S.qs[S.i]),cur()[0]))return;talk=cut=0;if(micOK>0&&buzz<0){const m=tk;if(rec){tk++;rec.onend=rec.onresult=rec.onerror=null;try{rec.abort()}catch{}rec=null}await wait(m?60:0);if(!rec&&S.ph==='q'&&!S.done&&buzz<0)listen(1)}}
+async function read(pre=[]){talk=2;if(micOK>0)listen(1);if(!await say([].concat(pre,'q'+S.qs[S.i]),cur()[0]))return;talk=cut=0;if(buzz<0)after()}
 const called=a=>{const q=norm(cur()[0]);for(const t of a)for(const x of segs(norm(t)))if(x.k>=0&&S.pl[x.k].tr<2&&S.pl[x.k].al.some(n=>norm(t).includes(n)&&!q.includes(n)))return x.k;return-1};
 async function auto(p,ms){if(!await p||micOK<1)return;const me=tk;await wait(ms);if(me===tk&&S.ph==='q'&&S.done)$('next').onclick()}
-async function then(t,show){if(await say(t,show)){talk=0;if(micOK>=0&&SR&&!rec)listen(1)}}
+// 사회자 말이 끝나면 그동안 들린 소리(사회자 목소리)는 버리고 새로 듣는다. 허용 창을 기다리는 중이면 그대로 둔다
+function fresh(){if(!SR||micOK<0)return draw();if(rec){if(!rec.up)return;tk++;kill()}listen(1)}
+async function then(t,show){const q=S.ph==='q'&&!S.done;if(q&&micOK>0){talk=1;listen(1)}if(await say(t,show)){talk=0;if(!q)fresh();else if(buzz<0)after()}}
+// 여러 명일 때는 듣던 것을 끊지 않는다(막 외치던 이름이 잘리지 않게)
+function after(){if(S.pl.length===1||!rec)fresh()}
 function input(a,v){clearTimeout(it);a=a.filter(x=>norm(x));if(!a.length)return;hush();if(S.ph==='q')answer(a);else if(S.ph==='set')join(a,v);else if(S.ph==='num'){const m=a.map(count).find(Boolean);if(m)setN(m);else then('num?','몇 명인지 숫자로 말해 주세요.')}}
 const count=t=>{const s=norm(t),d=+(s.match(/[1-8]/)||[0])[0];if(d)return d;const w=['한명|하나|혼자|일명','두명|둘|이명','세명|셋|삼명','네명|넷|사명|내명','다섯|오명','여섯|육명','일곱|칠명','여덟|팔명'].findIndex(p=>new RegExp(p).test(s));return w+1};
 function setN(m){S.n=m;S.pl=[];S.ph='set';one=null;save();hush();next1('n'+m,m+'명! ')}
@@ -141,10 +155,11 @@ function join(a,v){if(S.pl.length>=S.n){if(/시작|스타트|고고/.test(a.join
   if(Math.min(...one.flatMap(x=>al.map(y=>dist(x,y))))>.4){one=al;return then('diff','아까와 다르게 들렸어요. '+n+' 님이 맞으면 한 번 더 말해 주세요.')}}
  const all=[...(one||[]),...al],nm=one?(one.find(x=>al.includes(x))||one[0]):n;
  for(const x of[...all])if(/^[가-힣]{3}$/.test(x))all.push(x.slice(1));
+ if(v)for(const x of vars.map(cl))if(x.length===nm.length&&dist(x,nm)<=.4&&S.pl.every(p=>dist(x,p.n)>.4))all.push(x);
  S.pl.push({n:nm,al:[...new Set(all)].filter(x=>(x===nm||x.length>1)&&!taken.includes(x)),sc:0,tr:0});tone(880,0,.15,'triangle');save();next1('reg',nm+' 님 접수! ')}
 function ask(){S.ph='q';S.hint=S.done=0;S.pl.forEach(p=>p.tr=0);buzz=last=-1;pend='';mood();$('heard').textContent='';cut=0;save();hush();read(intro())}
 function answer(a){if(S.done){return}const x=pick(a),solo=S.pl.length===1;$('heard').textContent='“'+x.raw+'”';
- if(x.k<0){if(/^(패스|통과|모르겠)/.test(x.s))return pass();if(/^힌트/.test(x.s))return hint();if(/^(다시|한번더)/.test(x.s))return read()}
+ if(x.k<0){if(/^(패스|통과)/.test(x.s))return pass();if(/^힌트/.test(x.s))return hint();if(/^(다시|한번더)/.test(x.s))return read()}
  let k=x.k,r=x.rest;if(buzz>=0&&k!==buzz){if(k>=0)return micOK>0?listen(1):draw();k=buzz}if(k<0)k=buzz>=0?buzz:solo?0:-1;
  if(k<0){pend=x.raw;draw();return then('who','누구신가요? 이름을 말해 주세요.')}
  if(S.pl[k].tr>1){buzz=-1;pend='';draw();return then('used',S.pl[k].n+' 님은 이번 문제 기회를 다 썼어요.')}
@@ -154,7 +169,7 @@ function answer(a){if(S.done){return}const x=pick(a),solo=S.pl.length===1;$('hea
 function win(k){const p=S.pl[k],v=S.hint?5:10;p.sc+=v;S.done=1;last=-1;buzz=-1;pend='';ding();mood('good');save();draw();return auto(say(...cheer(k,v,p.sc-v)),900)}
 function judge(k,r){buzz=-1;pend='';if(hit(r,cur()))return win(k);const p=S.pl[k];p.tr++;last=k;buz();mood('bad');const w=r==='시간초과'?'time':any('no0','no1','no2');
  if(S.pl.every(p=>p.tr>1)){S.done=1;save();draw();streak=[-1,0];return auto(say([w,'none','a'+S.qs[S.i]],'땡! 정답은 '+ansOf(cur())+'!'),3500)}
- save();draw();const o=S.pl.length>1&&S.pl.some((x,i)=>i!==k&&x.tr<2);if(cut)return read([w,'re']);then([w,o?'other':'once'],'땡! '+p.n+' 님, 아닙니다. '+cur()[0])}
+ save();draw();const o=S.pl.length>1&&S.pl.some((x,i)=>i!==k&&x.tr<2);if(cut)return read([w,'re']);then([w,o?'':'once'],'땡! '+p.n+' 님, 아닙니다. '+cur()[0])}
 function hint(){S.hint=1;save();hush();then(['hint','h'+S.qs[S.i]],cur()[0]+' 힌트: '+cur()[2])}
 function pass(){S.done=1;last=-1;save();hush();streak=[-1,0];auto(say(['pass','a'+S.qs[S.i]],'정답은 '+ansOf(cur())+'!'),1500)}
 function end(){S.ph='end';save();hush();const m=Math.max(...S.pl.map(p=>p.sc)),w=S.pl.filter(p=>p.sc===m).map(p=>p.n+' 님').join(', ');mood('good');ding();say(m?['end',w.includes(',')?'co':'win'+(S.pl.findIndex(p=>p.sc===m)+1)]:['end','zero'],m?`최종 우승은 ${m}점, ${w}! 축하합니다!`:'모두 0점! 다시 도전해 볼까요?')}
