@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>넌센스 음성 퀴즈쇼</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light;--red:#c9252d;--deep:#8f141d;--ink:#2a1013;--pap:#fff;--floor:#ffd23f;--blue:#1557c0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--floor);color:var(--ink);font:16px/1.5 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,button,.jua{font-family:Jua,"Apple SD Gothic Neo",sans-serif;font-weight:400}
+button{font-size:18px;min-height:48px;padding:8px 18px;border:0;border-radius:14px;background:var(--pap);color:var(--ink);cursor:pointer}
+button.go{background:var(--blue);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+input{font:inherit;min-height:48px;width:100%;padding:8px 14px;border:2px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink)}
+[hidden]{display:none!important}
+.in{max-width:760px;margin:auto;padding-inline:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#stage{background:var(--red);position:relative;overflow:hidden;padding:16px 0 0}
+#stage::before,#stage::after{content:"";position:absolute;top:0;bottom:0;width:max(26px,9vw);background:linear-gradient(90deg,#8f141d,#b51d27 40%,#7b0f18 60%,#a51a23);background-size:26px}
+#stage::before{left:0;border-radius:0 0 60% 0}#stage::after{right:0;border-radius:0 0 0 60%}
+#stage .in{position:relative;z-index:1;text-align:center;padding-inline:max(38px,10vw)}
+h1{margin:0;color:#fff;font-size:clamp(28px,7vw,44px);line-height:1.05}
+#meta{color:#fff;margin:6px 0 12px;font-size:15px}
+#bub{background:#fff;border-radius:24px;min-height:124px;padding:18px 20px;display:grid;place-content:center;font-size:clamp(20px,5.2vw,28px);line-height:1.35;position:relative}
+#bub::after{content:"";position:absolute;left:50%;bottom:-13px;margin-left:-13px;border:13px solid transparent;border-top-color:#fff;border-bottom:0}
+#mc{display:block;width:170px;height:176px;margin:16px auto 0}
+#mouth{transform-origin:100px 92px}
+.talk #mouth{animation:t .22s infinite alternate}
+@keyframes t{from{transform:scaleY(.35)}to{transform:scaleY(1.15)}}
+.good #mc{animation:j .35s 3 alternate}.bad #mc{animation:s .12s 6 alternate}
+@keyframes j{to{transform:translateY(-14px)}}@keyframes s{from{transform:translateX(-7px)}to{transform:translateX(7px)}}
+</style>
+<header id="stage"><div class="in"><h1>넌센스 음성 퀴즈쇼</h1><p id="meta">인원수를 정하면 시작합니다</p>
+<div id="bub" class="jua" aria-live="polite">넌센스 퀴즈쇼에 오신 걸 환영합니다!</div>
+<svg id="mc" viewBox="0 0 200 206" role="img" aria-label="마이크 모양 사회자">
+<ellipse cx="100" cy="202" rx="70" ry="8" fill="#8f141d"/>
+<path d="M72 118h56l-8 84H80z" fill="#2a1013"/><path d="M108 118h20l-8 84h-14z" fill="#160709"/>
+<path d="M76 142q-34 4-46-22M124 142q34 4 46-22" stroke="#2a1013" stroke-width="9" fill="none" stroke-linecap="round"/>
+<circle cx="28" cy="116" r="10" fill="#fff"/><circle cx="172" cy="116" r="10" fill="#fff"/>
+<circle cx="100" cy="66" r="58" fill="#d5dbe3"/><path d="M128 15a58 58 0 0 1-58 101 62 62 0 0 0 58-101z" fill="#aab4c1"/>
+<path d="M50 38q50 16 100 0M42 66h116" stroke="#8c97a6" stroke-width="2" fill="none"/>
+<circle cx="78" cy="60" r="13" fill="#fff"/><circle cx="122" cy="60" r="13" fill="#fff"/><circle cx="80" cy="62" r="6" fill="#2a1013"/><circle cx="120" cy="62" r="6" fill="#2a1013"/>
+<path id="mouth" d="M78 82h44q-3 25-22 25T78 82z" fill="#8f141d"/>
+<path d="M100 134l-22-12v24zM100 134l22-12v24z" fill="#1557c0"/><circle cx="100" cy="134" r="6" fill="#ffd23f"/>
+<rect x="66" y="110" width="68" height="10" rx="5" fill="#59636f"/>
+</svg></div></header>
+<style>
+main{padding-block:18px 40px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.row>.f{flex:1}
+#mic{display:flex;width:100%;align-items:center;justify-content:center;gap:10px;font-size:22px;min-height:68px;border-radius:20px}
+#mic svg{width:26px;height:26px;flex:none}
+#mic.on{background:var(--red)}#mic.on svg{animation:p .6s infinite alternate}@keyframes p{to{transform:scale(1.25)}}
+#enter{width:100%;font-size:24px;min-height:76px;border-radius:20px}#st{text-align:center;margin:8px 0 0;font-size:14px}#st.ok{font-weight:700}
+#heard{min-height:24px;margin:10px 0 0;text-align:center}
+#ps{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px;margin-top:16px}
+#ps button{background:#fff;display:grid;justify-items:center;padding:10px 6px;line-height:1.2}
+#ps button.sel{background:var(--blue);color:#fff}#ps button.out{opacity:.5}
+#ps b{font-size:32px;font-weight:400}#num{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}#num button{font-size:24px;min-height:64px}#ps .now{outline:4px solid var(--blue)}
+#ps small{font:13px "Noto Sans KR",sans-serif}
+.note{font-size:14px;margin:12px 0 0}
+label{font-weight:700}select{font:inherit;min-height:48px;border-radius:14px;border:2px solid var(--ink);background:#fff;color:var(--ink);padding:0 12px}
+</style>
+<main class="in">
+<button id="enter" class="go">입장하기 (소리 켜 주세요)</button>
+<div id="live"><button id="mic" class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="8" y="2" width="8" height="13" rx="4" fill="currentColor"/><path d="M4 11a8 8 0 0 0 16 0M12 19v3"/></svg><span id="mict">눌러서 이름 말하기</span></button>
+<p id="st">마이크 대기 중</p><p id="heard" aria-live="polite"></p>
+<form id="fm" class="row"><div class="f"><input id="tx" autocomplete="off" aria-label="이름 또는 정답 입력" placeholder="이름 입력"></div><button id="ok">접수</button></form>
+<p id="nomic" class="note" hidden>마이크를 쓸 수 없어요. 크롬(아이폰은 사파리)에서 열고, 주소창 옆 설정에서 마이크를 허용한 뒤 새로고침해 주세요. 급하면 입력칸을 누른 뒤 <b>키보드의 마이크 버튼</b>으로 말하면 똑같이 채점됩니다.</p>
+<div id="num"></div>
+<div id="ps"></div>
+<section id="set"><div class="row" style="align-items:center"><label for="cnt">문제 수</label><select id="cnt"><option>5</option><option selected>10</option><option>15</option></select><button id="start" class="go f" disabled>퀴즈 시작</button></div>
+<p class="note">내 이름이 곧 구호예요. 문제를 읽는 중에도 이름을 외치면 문제가 멈추고, 그 사람만 8초 안에 답할 수 있어요. “석진, 후다닥!”처럼 이어서 말해도 됩니다. 맞히는 순간 바로 채점되고, 잠시 뒤 다음 문제로 넘어갑니다. 정답 10점, 힌트를 보면 5점, 기회는 문제마다 한 사람당 두 번.</p></section>
+</div><section id="ctl" hidden><div class="row"><button id="again" class="f">다시 듣기</button><button id="hint" class="f">힌트</button><button id="pass" class="f">패스</button></div>
+<div class="row"><button id="fix" class="f" hidden>방금 답, 정답으로 인정</button><button id="next" class="go f" hidden>다음 문제</button></div>
+<div class="row"><button id="quit" class="f">처음으로</button></div></section>
+</main>
+<script src="voice.js?v=1"></script>
+<script>{
+const Q=[["세상에서 가장 빠른 닭은?","후다닥","급하게 뛰어가는 소리"],["세상에서 가장 가난한 왕은?","최저임금","임금은 임금인데…"],["아몬드가 죽으면?","다이아몬드","영어로 '죽다'"],["왕이 궁에 들어가기 싫을 때 하는 말은?","궁시렁궁시렁|궁시렁","투덜투덜과 비슷한 말"],["자동차를 톡 하고 치면?","카톡","매일 쓰는 앱"],["바나나가 웃으면?","바나나킥","노란 과자"],["신발이 화나면?","신발끈","화가 나면 '끈'해요"],["맥주가 죽기 전에 남긴 말은?","유언비어","비어는 영어로 맥주"],["반성문을 영어로 하면?","글로벌","글로 받는 벌"],["고기를 먹을 때마다 따라오는 개는?","이쑤시개","식당 계산대 옆에 있어요"],["오리가 얼면?","언덕","오리는 영어로 덕"],["소금의 유통기한은?","천일염|천일|1000일|1000일염","며칠일까요?"],["전화기로 세운 건물은?","콜로세움","로마에 있어요"],["얼음이 죽으면?","다이빙","수영장에서 하는 것"],["서울이 추우면?","서울시립대|서울시립대학교","대학교 이름"],["사람의 몸무게가 가장 많이 나갈 때는?","철들때|철들|철이들때","어른이 됐다는 뜻"],["깨뜨리고도 칭찬받는 것은?","신기록|기록","올림픽에서 자주 나와요"],["비가 한 시간 동안 내리면?","추적60분|추적육십분","시사 프로그램"],["할아버지가 가장 좋아하는 돈은?","할머니","머니!"],["물고기의 반대말은?","불고기","물의 반대는?"],["미소의 반대말은?","당기소","문에 붙은 말을 떠올려 보세요"],["눈이 녹으면?","눈물","슬플 때 나는 것"],["소나무가 삐지면?","칫솔|칫솔나무","소나무의 다른 이름은 '솔'"],["세상에서 가장 추운 바다는?","썰렁해","아재개그를 들었을 때 반응"],["세상에서 가장 뜨거운 바다는?","열바다|열받아","화났을 때 하는 말"],["공이 웃으면?","풋볼","웃음을 참다 터지는 소리"],["도둑이 가장 좋아하는 아이스크림은?","보석바","반짝반짝"],["도둑이 가장 싫어하는 아이스크림은?","누가바","들키면 안 되니까"],["세상에서 가장 억울한 도형은?","원통","억울하고 ○○하다"],["소가 계단을 오르면?","소오름|소름","팔에 돋는 것"],["병아리가 가장 잘 먹는 약은?","삐약","병아리 울음소리"],["개가 사람을 가르치면?","개인지도","과외 선생님이 하는 일"]];
+const $=i=>document.getElementById(i),KEY='nonsense-quiz-v2',wait=ms=>new Promise(r=>setTimeout(r,ms));
+let S={ph:'num',n:0,pl:[],qs:[],i:0,hint:0,done:0,seen:[]},buzz=-1,pend='',last=-1,one=null,sp=0,talk=0,cut=0,bt=0,tk=0,micOK=0,rec=null,tts=null,ac=null;const au=new Audio();au.preload='auto';
+const SR=self.SpeechRecognition||self.webkitSpeechRecognition;
+let streak=[-1,0];const any=(...a)=>a[Math.random()*a.length|0];
+// 진행자 멘트
+const intro=()=>!S.i?'first':S.i+1===S.qs.length?any('last0','last1'):any('next0','next1','next2');
+const cheer=(k,v,was)=>{streak=streak[0]===k?[k,streak[1]+1]:[k,1];const p=S.pl[k],o=S.pl.filter((_,i)=>i!==k),top=o.length?Math.max(...o.map(x=>x.sc)):-1;
+ const e=streak[1]>1?['streak',streak[1]+'문제 연속 정답!']:o.length&&was<=top&&p.sc>top?['lead','단독 선두!']:o.length&&p.sc===top?['tie','동점입니다!']:['',''];
+ return[[any('ok0','ok1','ok2'),'a'+S.qs[S.i],'p'+v,e[0]],'정답! '+ansOf(cur())+'! '+p.n+' 님 +'+v+'점 '+e[1]]};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const norm=s=>s.toLowerCase().replace(/[^0-9a-z가-힣]/g,''),jamo=s=>s.normalize('NFD');
+const dist=(a,b)=>{a=jamo(a);b=jamo(b);let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=c}return p[b.length]/Math.max(a.length,b.length,1)};
+const cur=()=>Q[S.qs[S.i]],ansOf=q=>q[1].split('|')[0];
+const hit=(s,q)=>{const t=s.replace(/^(정답은|정답|답은)/,'').replace(/(입니다|이에요|예요|이요|요)$/,'');return q[1].split('|').some(a=>s.includes(a)||(a.length>2&&dist(t,a)<=.2))};
+const segs=s=>{const m=[];S.pl.forEach((p,k)=>p.al.forEach(a=>{for(let i=s.indexOf(a);i>=0;i=s.indexOf(a,i+1))m.push({k,i,e:i+a.length})}));m.sort((a,b)=>a.i-b.i||b.e-a.e);
+ const o=[];for(const x of m)if(!o.length||x.i>=o[o.length-1].e)o.push(x);if(o.length)return o.map((x,j)=>({k:x.k,rest:s.slice(x.e,o[j+1]?.i)}));
+ const c=S.pl.map((p,k)=>{let b={k,d:9,rest:''};for(const a of p.al)if(a.length>1)for(const n of[a.length,a.length+1]){const d=dist(s.slice(0,n),a);if(d<b.d)b={k,d,rest:s.slice(n)}}return b}).sort((a,b)=>a.d-b.d);
+ return c[0]?.d<=.34&&!(c[1]?.d-c[0].d<.06)?[c[0]]:[{k:-1,rest:s}]};
+const parse=t=>{const s=norm(t);return segs(s).map(w=>({raw:t,s,k:w.k,rest:w.k<0?s:w.rest.replace(/^(입니다|이에요|예요|이요|요|님|네|정답은|정답|답은)+/,'')}))};
+const pick=a=>{const q=cur(),p=a.flatMap(parse).filter((x,i,l)=>buzz<0||x.k<0||x.k===buzz||!l.some(y=>y.k<0||y.k===buzz));return p.find(x=>x.k>=0&&S.pl[x.k].tr<2&&hit(x.rest,q))||p.find(x=>x.k<0&&hit(x.rest,q))||p.find(x=>x.k>=0&&x.rest)||p[0]};
+const tone=(f,t,d,ty)=>{try{ac??=new(self.AudioContext||self.webkitAudioContext)();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+t;o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(.16,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)}catch{}};
+const ding=()=>[784,988,1319].forEach((f,i)=>tone(f,i*.12,.4,'triangle')),buz=()=>[0,.22].forEach(t=>tone(130,t,.18,'square'));
+const mood=c=>{$('stage').classList.remove('good','bad');if(c){void $('stage').offsetWidth;$('stage').classList.add(c)}};
+function quiet(){sp++;talk=0;au.onended=au.onerror=au.onpause=null;au.pause();$('stage').classList.remove('talk')}
+function hush(){tk++;if(rec){rec.onend=rec.onresult=rec.onerror=null;try{rec.abort()}catch{}rec=null}quiet();draw()}
+// 녹음해 둔 사회자 멘트(voice.js)를 차례로 재생
+const clip=(k,me)=>new Promise(r=>{const b=self.VOICE?.[k];if(!b)return r();const t=setTimeout(r,9000),f=()=>{clearTimeout(t);r()};au.onended=au.onerror=f;au.onpause=()=>{if(me===sp&&!au.ended)setTimeout(()=>{if(me===sp&&au.paused&&!au.ended)au.play().catch(f)},120)};au.src='data:audio/mpeg;base64,'+b;au.play().catch(()=>me===sp?setTimeout(f,900):f())});
+async function say(ks,show){if(show)$('bub').textContent=show;$('stage').classList.add('talk');const me=++sp;for(const k of[].concat(ks)){if(me!==sp)return false;if(k)await clip(k,me)}
+ if(me===sp){au.onpause=null;$('stage').classList.remove('talk')}return me===sp}
+function noMic(){if(micOK<0)return;micOK=-1;$('nomic').hidden=false;if(rec){rec.onend=rec.onresult=rec.onerror=null;try{rec.abort()}catch{}rec=null}$('heard').textContent='';draw();if(S.ph!=='in')say('nomic')}
+function listen(auto=0){if(!SR||micOK<0){if(!auto)noMic();return}
+ const me=tk,r=rec=new SR();r.lang='ko-KR';r.maxAlternatives=5;r.interimResults=true;let got=null,err='',tm=0,up=0;setTimeout(()=>{if(rec===r&&!up){$('st').textContent='마이크 허용 창이 뜨면 “허용”을 눌러 주세요';$('st').className='ok'}},1500);setTimeout(()=>{if(rec===r&&!up)noMic()},25000);r.onstart=r.onaudiostart=()=>{up=1;$('st').textContent='마이크 켜짐';$('st').className='ok'};r.onspeechstart=()=>{$('st').textContent='목소리가 들려요!'};
+ const go=a=>{clearTimeout(tm);if(me===tk){micOK=1;input(a,1)}};
+ r.onresult=e=>{if(me!==tk||talk&&S.ph!=='q')return;const rs=[...e.results],t=rs.map(x=>x[0].transcript).join(' ');$('heard').textContent='“'+t+'”';clearTimeout(tm);micOK=1;
+  got=rs.length===1?[...rs[0]].map(a=>a.transcript):[t];const fin=rs.every(x=>x.isFinal);if(fin&&S.ph!=='q')return go(got);
+  if(S.ph==='q'){const c=buzz<0?called(got):-1;if(talk&&c<0){got=null;return}if(c>=0)lock(c);if(fin)return go(got);const x=pick(got),k=buzz>=0?buzz:x.k>=0?x.k:S.pl.length===1?0:-1;
+   if(k>=0&&S.pl[k].tr<2&&hit(x.rest,cur()))return go(got);
+   if(k>=0&&x.rest)tm=setTimeout(go,900,got)}else tm=setTimeout(go,700,got)};
+ r.onerror=e=>err=e.error;
+ r.onend=()=>{if(me!==tk||rec!==r)return;rec=null;if(got)go(got);else if(/not-allowed|audio-capture|service-not/.test(err)){noMic()}else if(talk)setTimeout(()=>me===tk&&!rec&&listen(1),150);else if(auto&&auto<6&&!S.done)listen(auto+1);else{$('heard').textContent='못 들었어요. 버튼을 누르고 다시 말해 주세요.';draw();if(/network/.test(err))$('heard').textContent='음성 인식 서버에 연결하지 못했어요. 인터넷을 확인해 주세요.';else say('deaf')}};
+ try{r.start()}catch{rec=null;return noMic()}draw()}
+// 구호(이름)를 외친 사람에게 8초 동안 단독 기회
+function lock(k){if(talk){cut=1;quiet()}buzz=k;tone(880,0,.12,'triangle');$('bub').textContent='네, '+S.pl[k].n+' 님! 정답은?';const id=++bt;if(micOK>0)setTimeout(()=>{if(id===bt&&buzz===k&&S.ph==='q'&&!S.done&&!$('tx').value){hush();$('heard').textContent='시간 초과';judge(k,'시간초과')}},8000);draw();say('buzz')}
+// 문제를 읽는 동안에도 듣는다: 이때는 등록된 이름에만 반응
+async function read(pre=[]){talk=1;if(micOK>0)listen(1);if(!await say([].concat(pre,'q'+S.qs[S.i]),cur()[0]))return;talk=cut=0;if(micOK>0&&buzz<0){const m=tk;if(rec){tk++;rec.onend=rec.onresult=rec.onerror=null;try{rec.abort()}catch{}rec=null}await wait(m?60:0);if(!rec&&S.ph==='q'&&!S.done&&buzz<0)listen(1)}}
+const called=a=>{const q=norm(cur()[0]);for(const t of a)for(const x of segs(norm(t)))if(x.k>=0&&S.pl[x.k].tr<2&&S.pl[x.k].al.some(n=>norm(t).includes(n)&&!q.includes(n)))return x.k;return-1};
+async function auto(p,ms){if(!await p||micOK<1)return;const me=tk;await wait(ms);if(me===tk&&S.ph==='q'&&S.done)$('next').onclick()}
+async function then(t,show){if(await say(t,show)){talk=0;if(micOK>=0&&SR&&!rec)listen(1)}}
+function input(a,v){clearTimeout(it);a=a.filter(x=>norm(x));if(!a.length)return;hush();if(S.ph==='q')answer(a);else if(S.ph==='set')join(a,v);else if(S.ph==='num'){const m=a.map(count).find(Boolean);if(m)setN(m);else then('num?','몇 명인지 숫자로 말해 주세요.')}}
+const count=t=>{const s=norm(t),d=+(s.match(/[1-8]/)||[0])[0];if(d)return d;const w=['한명|하나|혼자|일명','두명|둘|이명','세명|셋|삼명','네명|넷|사명|내명','다섯|오명','여섯|육명','일곱|칠명','여덟|팔명'].findIndex(p=>new RegExp(p).test(s));return w+1};
+function setN(m){S.n=m;S.pl=[];S.ph='set';one=null;save();hush();next1('n'+m,m+'명! ')}
+function next1(pre='',txt=''){one=null;draw();const f=S.pl.length>=S.n;then([pre,f?'all':'who'+(S.pl.length+1)],txt+(f?'모두 접수했습니다! “시작”이라고 외쳐 주세요.':(S.pl.length+1)+'번 분, 이름을 말해 주세요.'))}
+function join(a,v){if(S.pl.length>=S.n){if(/시작|스타트|고고/.test(a.join()))begin();else draw();return}
+ const cl=x=>norm(x).replace(/^(안녕하세요)?(저는|제이름은|내이름은|나는)?/,'').replace(/(입니다|이에요|예요|이라고합니다|라고합니다|라고해요)$/,'').slice(0,10);
+ const al=[...new Set(a.map(cl))].filter(Boolean),n=al[0];if(!n)return;const taken=S.pl.flatMap(p=>p.al);
+ if(taken.includes(n)){one=null;return then('dup',n+' 님은 이미 있어요. 성까지 붙이거나 별명으로 말해 주세요.')}
+ if(v){if(!one){one=al;draw();return then('twice',n+' 님! 확인할게요. 이름을 한 번 더 말해 주세요.')}
+  if(Math.min(...one.flatMap(x=>al.map(y=>dist(x,y))))>.4){one=al;return then('diff','아까와 다르게 들렸어요. '+n+' 님이 맞으면 한 번 더 말해 주세요.')}}
+ const all=[...(one||[]),...al],nm=one?(one.find(x=>al.includes(x))||one[0]):n;
+ for(const x of[...all])if(/^[가-힣]{3}$/.test(x))all.push(x.slice(1));
+ S.pl.push({n:nm,al:[...new Set(all)].filter(x=>(x===nm||x.length>1)&&!taken.includes(x)),sc:0,tr:0});tone(880,0,.15,'triangle');save();next1('reg',nm+' 님 접수! ')}
+function ask(){S.ph='q';S.hint=S.done=0;S.pl.forEach(p=>p.tr=0);buzz=last=-1;pend='';mood();$('heard').textContent='';cut=0;save();hush();read(intro())}
+function answer(a){if(S.done){return}const x=pick(a),solo=S.pl.length===1;$('heard').textContent='“'+x.raw+'”';
+ if(x.k<0){if(/^(패스|통과|모르겠)/.test(x.s))return pass();if(/^힌트/.test(x.s))return hint();if(/^(다시|한번더)/.test(x.s))return read()}
+ let k=x.k,r=x.rest;if(buzz>=0&&k!==buzz){if(k>=0)return micOK>0?listen(1):draw();k=buzz}if(k<0)k=buzz>=0?buzz:solo?0:-1;
+ if(k<0){pend=x.raw;draw();return then('who','누구신가요? 이름을 말해 주세요.')}
+ if(S.pl[k].tr>1){buzz=-1;pend='';draw();return then('used',S.pl[k].n+' 님은 이번 문제 기회를 다 썼어요.')}
+ if(!r&&pend)r=norm(pend);
+ if(!r){if(buzz!==k)lock(k);if(micOK>0)listen(1);return}
+ judge(k,r)}
+function win(k){const p=S.pl[k],v=S.hint?5:10;p.sc+=v;S.done=1;last=-1;buzz=-1;pend='';ding();mood('good');save();draw();return auto(say(...cheer(k,v,p.sc-v)),900)}
+function judge(k,r){buzz=-1;pend='';if(hit(r,cur()))return win(k);const p=S.pl[k];p.tr++;last=k;buz();mood('bad');const w=r==='시간초과'?'time':any('no0','no1','no2');
+ if(S.pl.every(p=>p.tr>1)){S.done=1;save();draw();streak=[-1,0];return auto(say([w,'none','a'+S.qs[S.i]],'땡! 정답은 '+ansOf(cur())+'!'),3500)}
+ save();draw();const o=S.pl.length>1&&S.pl.some((x,i)=>i!==k&&x.tr<2);if(cut)return read([w,'re']);then([w,o?'other':'once'],'땡! '+p.n+' 님, 아닙니다. '+cur()[0])}
+function hint(){S.hint=1;save();hush();then(['hint','h'+S.qs[S.i]],cur()[0]+' 힌트: '+cur()[2])}
+function pass(){S.done=1;last=-1;save();hush();streak=[-1,0];auto(say(['pass','a'+S.qs[S.i]],'정답은 '+ansOf(cur())+'!'),1500)}
+function end(){S.ph='end';save();hush();const m=Math.max(...S.pl.map(p=>p.sc)),w=S.pl.filter(p=>p.sc===m).map(p=>p.n+' 님').join(', ');mood('good');ding();say(m?['end',w.includes(',')?'co':'win'+(S.pl.findIndex(p=>p.sc===m)+1)]:['end','zero'],m?`최종 우승은 ${m}점, ${w}! 축하합니다!`:'모두 0점! 다시 도전해 볼까요?')}
+function draw(){const u=S.ph==='num',s=S.ph==='set',full=S.pl.length>=S.n,q=S.ph==='q',on=!!rec;
+ $('num').hidden=!u;$('st').hidden=micOK<0;if(!on){$('st').textContent='마이크 대기 중';$('st').className=''}$('set').hidden=!s;$('ctl').hidden=u;$('start').disabled=!full;for(const i of['again','hint','pass'])$(i).parentNode.hidden=!q;$('mic').hidden=micOK<0||!(u||s||q&&!S.done);$('fm').hidden=!(s&&!full||q&&!S.done);
+ $('mic').classList.toggle('on',on);$('mict').textContent=on?'듣고 있어요…':u?'눌러서 인원수 말하기':s?(full?'눌러서 “시작” 말하기':(S.pl.length+1)+'번 분, 눌러서 이름 말하기'):buzz>=0?S.pl[buzz].n+' 님, 정답 말하기':'눌러서 구호(이름) 외치기';
+ $('tx').placeholder=s?'이름 입력':S.pl.length>1&&buzz<0?'이름 + 정답':'정답';$('ok').textContent=s?'접수':'제출';
+ for(const i of['again','hint','pass'])$(i).hidden=!q||!!S.done;$('fix').hidden=!(q&&last>=0);
+ $('next').hidden=!(S.ph==='end'||S.done);$('next').textContent=S.ph==='end'?'같은 멤버로 한 판 더':S.i+1<S.qs.length?'다음 문제':'결과 보기';
+ $('meta').textContent=q?`${S.i+1} / ${S.qs.length}번 문제`:s?`${S.n}명 중 ${S.pl.length}명 접수`:u?'인원수를 정하면 시작합니다':'최종 결과';
+ $('ps').replaceChildren(...S.pl.map((p,k)=>{const b=document.createElement('button');b.type='button';b.className=(k===buzz?'sel ':'')+(q&&p.tr>1?'out':'');const n=document.createElement('span'),c=document.createElement('b'),m=document.createElement('small');n.textContent=p.n;c.textContent=p.sc;m.textContent=s?'눌러서 삭제':q&&!S.done?`기회 ${2-p.tr}번`:'점';b.append(n,...(s?[]:[c]),m);if(u)b.hidden=true;
+ b.onclick=()=>{if(s){hush();S.pl.splice(k,1);save();next1()}else if(q&&!S.done){const w=talk||cut;hush();if(pend){if(p.tr<2)judge(k,norm(pend))}else if(p.tr<2){cut=w;lock(k);if(micOK>0)listen(1);else $('tx').focus()}}};return b}),...(s?Array.from({length:Math.max(0,S.n-S.pl.length)},(_,j)=>{const b=document.createElement('button');b.type='button';b.disabled=true;b.className=j?'':'now';const n=document.createElement('span'),m=document.createElement('small');n.textContent=!j&&one?one[0]+'?':(S.pl.length+j+1)+'번';m.textContent=j?'대기':one?'한 번 더':'이름 받는 중';b.append(n,m);return b}):[]))}
+let inn=0;$('live').hidden=true;
+$('enter').onclick=()=>{inn=1;$('enter').hidden=true;$('live').hidden=false;const p=S.ph;if(p==='num'){talk=1;then('greet','몇 명이서 하실 건가요?').then(()=>0)}else if(p==='set')next1();else{draw();read()}
+ if(SR&&!micOK)listen(1);else if(!SR)noMic()};
+function begin(){const n=+$('cnt').value;let pool=Q.map((_,i)=>i).filter(i=>!S.seen.includes(i));if(pool.length<n){S.seen=[];pool=Q.map((_,i)=>i)}
+ for(let i=pool.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[pool[i],pool[j]]=[pool[j],pool[i]]}
+ S.qs=pool.slice(0,n);S.seen.push(...S.qs);S.i=0;streak=[-1,0];S.pl.forEach(p=>p.sc=0);ask()}
+$('mic').onclick=()=>{const w=!!rec;hush();tone(660,0,.08,'sine');if(!w)listen()};
+$('fm').onsubmit=e=>{e.preventDefault();const v=$('tx').value;$('tx').value='';input([v])};
+let it=0;$('tx').oninput=e=>{clearTimeout(it);if(micOK<0&&(S.ph==='set'||buzz>=0))it=setTimeout(()=>{const v=$('tx').value;if(norm(v).length>1){$('tx').value='';input([v])}},2200);if(S.ph!=='q'||S.done||e.isComposing)return;const x=pick([$('tx').value]);if((x.k>=0||buzz>=0||S.pl.length===1)&&hit(x.rest,cur())){const v=$('tx').value;$('tx').value='';$('tx').blur();input([v])}};
+$('start').onclick=begin;$('again').onclick=()=>{hush();buzz=-1;read()};$('hint').onclick=hint;$('pass').onclick=pass;
+$('fix').onclick=()=>{const k=last;hush();win(k)};
+$('next').onclick=()=>{if(S.ph==='end')return begin();if(S.i+1<S.qs.length){S.i++;ask()}else end()};
+$('quit').onclick=()=>{S={...S,ph:'num',n:0,pl:[]};buzz=last=-1;pend='';one=null;save();mood();$('heard').textContent='';hush();then('num?','몇 명이서 할까요?')};
+$('num').append(...[1,2,3,4,5,6,7,8].map(n=>{const b=document.createElement('button');b.type='button';b.textContent=n+'명';b.onclick=()=>setN(n);return b}));
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o?.pl)S=o}catch{}
+if(S.ph==='q')$('bub').textContent=cur()[0];else if(S.ph==='end')S.ph='set';
+
+draw();
+}</script></body></html>
