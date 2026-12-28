@@ -357,7 +357,7 @@
       (0, eval)(await window.__berryLoad('bb/alert/weekly.js'));
       const kst = new Date(Date.now() + 9 * 3600e3), wk = kst.toISOString().slice(0, 10), km = kst.getUTCHours() * 60 + kst.getUTCMinutes();
       let wkDone = ''; try { wkDone = localStorage.getItem('wkDone') || ''; } catch (e) {}
-      if (kst.getUTCDay() === 6 && km >= 390 && km <= 540 && wkDone !== wk) {
+      if (!(Date.now() - Date.parse(wkDone) < 6 * 864e5)) { // 2026-12-29: 토요일 아침에만 돌던 것을, 크롬 계산은 평일에만 돌아서 '마지막 점검 뒤 6일 지났으면'으로 바꿈
         const W = await window.__weekly(); try { localStorage.setItem('wkDone', wk); } catch (e) {}
         window.__D6.weekly = W;
         if (W.changed.length) await fetch('https://jipsa-relay.jipsa-e3839b.workers.dev/n/', { method: 'POST', body: JSON.stringify({ topic: window.__BERRY.alerts, title: '주간 규칙 점검: 등급 변경 ' + W.changed.join(', '), message: '규칙 화면(i)에서 이번 주 성적표를 확인하세요. ' + W.changed.join(' · '), tags: ['info'] }) });
