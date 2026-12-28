@@ -1,5 +1,5 @@
 // ⑬ 집 나간 돈이 돌아온다! → TQQQ. tossinvest.com 탭에서 eval. 주문 기능 없음. (2026-10-21)
-// 신호(정규장 종가 기준, stock 저장소 c/money.json — GitHub Actions basis.yml이 하루 네 번 tools/money.js로 계산):
+// 신호(정규장 종가 기준, 이 탭에서 직접 계산):
 //   유동성(연준 총자산 − 재무부 일반계정 − 역레포)이 직전 1년 평균보다 높고,
 //   방어주(코스트코·월마트·LLY·XLP·XLV 평균)가 나스닥(QQQ)보다 20거래일 +5% 이상 또는 60거래일 +3% 이상 더 올랐을 때
 //   → 다음 날 TQQQ 매수, 산 값 기준 +40% 익절 / −25% 손절(장중, 손절 먼저) / 최대 40거래일, 비용 0.2%
@@ -13,17 +13,32 @@
   const get = async (u) => { const r = await fetch(u, { credentials: 'include' }); if (!r.ok) throw new Error(r.status + ' ' + u); return r.json(); };
   const fu = (p) => '$' + p.toFixed(2);
   const pct = (x) => (x >= 0 ? '+' : '−') + Math.abs(x * 100).toFixed(1) + '%';
+  // 2026-12-29: stock 저장소(c/money.json) 대신 이 탭에서 직접 계산. FRED 자료는 크롬 FRED 탭(fredwatch.js)이 중계(-f)에 올린 것
+  //   (옛 money.json은 10/22 이후 갱신이 멈췄고 유동성 값도 비어 있어서, 그동안 이 카드는 뜰 수 없는 상태였음)
+  const closes = async (sym, n) => { const c = (await get(`${INFO}/api/v2/stock-infos/code-or-symbol/${sym}`)).result; const j = await get(`${INFO}/api/v1/c-chart/us-s/${c.code || c.stockCode}/day:1?count=${n}&useAdjustedRate=true`); const m = {}; (j.result.candles || []).forEach(k => m[k.dt.slice(0, 10)] = k.close); return m; };
+  const etCut = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false }).formatToParts(new Date()).map(x => [x.type, x.value])); return [p.year + '-' + p.month + '-' + p.day, +p.hour % 24]; };
+  const fred = async () => { const t = (await (await fetch('https://jipsa-relay.jipsa-e3839b.workers.dev/n/berry-3059012bcc6b7db9-f/json?poll=1&since=latest')).text()).trim(); if (!t) throw new Error('FRED 자료 없음'); const m = JSON.parse(t.split('\n').pop()); if (Date.now() / 1000 - m.time > 5 * 86400) throw new Error('FRED 자료가 5일 넘게 오래됨'); return (await fetch(m.attachment.url)).json(); };
+  // F: FRED {id:[[날짜,값]]} · P: {종목:{날짜:종가}} → 최근 날짜들의 신호. 그날 전까지 나온 FRED 값만 씀
+  window.__moneyCalc = function (F, P, keep) {
+    const need = ['WALCL', 'WTREGEN', 'RRPONTSYD']; for (const k of need) if (!(F[k] && F[k].length > 100)) throw new Error('FRED ' + k + ' 비어 있음');
+    const D = Object.keys(P.QQQ).sort(), at = (k) => { const r = F[k]; let j = 0, v = null; return D.map(d => { while (j < r.length && r[j][0] < d) v = r[j++][1]; return v; }); };
+    const [w, t, r] = need.map(at), L = D.map((_, i) => w[i] != null && t[i] != null ? w[i] - t[i] - (r[i] || 0) * 1000 : null), B = ['COST', 'WMT', 'LLY', 'XLP', 'XLV'], out = [];
+    for (let i = Math.max(251, D.length - (keep || 41)); i < D.length; i++) {
+      const y = L.slice(i - 249, i + 1); if (y.some(v => v == null)) continue; const avg = y.reduce((a, b) => a + b, 0) / 250;
+      const rel = (n) => { const q = P.QQQ[D[i]] / P.QQQ[D[i - n]] - 1; const b = B.map(s => P[s][D[i]] / P[s][D[i - n]] - 1); return b.reduce((a, x) => a + x, 0) / B.length - q; };
+      const r20 = rel(20), r60 = rel(60); if (!isFinite(r20) || !isFinite(r60)) continue;
+      const lp = L[i] / avg - 1; out.push({ d: D[i], lp, r20, r60, sig: lp > 0 && (r20 >= 0.05 || r60 >= 0.03) }); }
+    return out; };
   window.__money13 = async function () {
-    const r = await fetch('https://api.github.com/repos/yoonjintar2-ctrl/stock/contents/c/money.json?ref=main', { headers: { Accept: 'application/vnd.github.raw' }, cache: 'no-store' });
-    if (!r.ok) throw new Error('money.json ' + r.status);
-    const M = await r.json(), L = M.last; window.__money13state = L;
-    if (!L || !L.sig) return [];
-    // 오래된 자료(5일 넘게 갱신 안 됨)면 카드 안 띄움
-    if ((Date.now() - Date.parse(L.d + 'T21:00:00Z')) / 864e5 > 5) return [];
+    const F = await fred(), P = {}, [today, hr] = etCut();
+    for (const s of ['QQQ', 'COST', 'WMT', 'LLY', 'XLP', 'XLV']) { P[s] = await closes(s, 320); if (hr < 16) delete P[s][today]; }
+    const h = window.__moneyCalc(F, P), L = h[h.length - 1]; window.__money13state = L;
+    if (!L) throw new Error('유동성 계산 결과 없음');
+    if (!L.sig) return [];
+    let days = 0; for (let i = h.length - 1; i >= 0 && h[i].sig; i--) days++;
     const j0 = await get(`${INFO}/api/v2/stock-infos/code-or-symbol/TQQQ`);
     const j = await get(`${INFO}/api/v1/c-chart/us-s/${j0.result.code}/day:1?count=41&useAdjustedRate=true`);
     const k = (j.result.candles || []).slice().reverse(), ln = k.slice(-40).map(x => x.close), p = ln[ln.length - 1], ch = p / k[k.length - 2].close - 1;
-    const days = M.first ? M.h.filter(x => x.d >= M.first).length : 1;
     const thin = L.lp < 0.02;
     return [{ g: 'A', m: 'US', n: 'TQQQ', kn: '나스닥100 3배', s: '⑬ 집 나간 돈이 돌아온다!', px: fu(p), ch: pct(ch), ln,
       buy: fu(p * 1.03), tgt: fu(p * 1.40), tp: '+40%', stop: fu(p * 0.75), sp: '−25%(필수)', rr: '1.6',

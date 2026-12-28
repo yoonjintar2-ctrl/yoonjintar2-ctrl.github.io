@@ -1021,7 +1021,7 @@ function render(){
   var L = $('list'), html = '';
   if (state.fail) html += '<div class="note" style="color:var(--warn)">' + esc(state.fail) + '</div>';
   var r = state.result;
-  if (!r) html += '<div class="note">아직 받은 결과가 없어요. 새로고침을 눌러 맥에 검색을 요청해 보세요.<br>(평일 18~23시 정각에는 자동으로 검색해요)</div>';
+  if (!r) html += '<div class="note">아직 받은 결과가 없어요. 평일 하루 6번(오전 9시~밤 11시 사이) Claude가 크롬으로 계산해 올려요.</div>';
   else {
     var RA = revApply((r.cards || []).slice()), cs = RA.kept.sort(function(a, b){ return RANK.indexOf(a.g) - RANK.indexOf(b.g); });
     if (!cs.length) { var tt = RA.out.length ? '매수 의견 없음 · 검토 의견으로 모두 뺐어요' : String(state.title || '매수 의견 없음'), k = tt.indexOf(' · '); html += '<div class="none"><b>' + esc(k > 0 ? tt.slice(0, k) : tt) + '</b>' + (k > 0 ? '<small>' + esc(tt.slice(k + 3)) + '</small>' : '') + '</div>'; }
@@ -1190,7 +1190,7 @@ function quip(){ var e = $('progQuip'); if (Date.now() - quipAt < 3500) return; 
 function updProg(){
   var now = Date.now(), p, lab;
   if (state.doneAt) return;
-  if (!state.ackAt && !state.sending && now - state.reqAt > 45000) { finishProg(false, '맥이 요청을 못 받았어요 · 맥 크롬이 다시 켜지며 감시 탭이 꺼졌을 수 있어요. 클로드에게 "감시 다시 켜 줘"라고 해 주세요'); return; }
+  if (!state.ackAt && !state.sending && now - state.reqAt > 45000) { finishProg(false, '지금은 바로 새로 계산할 수 없어요 · 평일 하루 6번(오전 9시~밤 11시 사이) Claude가 크롬으로 계산해 올려요'); return; }
   if (now - state.reqAt > 180000) { finishProg(false, '3분째 응답 없음 · 맥이나 크롬이 꺼져 있을 수 있어요'); return; }
   if (state.sending) { p = .06; lab = '맥에 검색 요청 보내는 중…'; }
   else if (!state.ackAt) { var e1 = (now - state.reqAt) / 1000; p = .12 + .13 * Math.min(1, e1 / 30); lab = '맥이 요청을 받는 중… ' + Math.floor(e1) + '초'; }
