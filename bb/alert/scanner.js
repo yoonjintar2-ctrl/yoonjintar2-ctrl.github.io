@@ -237,6 +237,9 @@
         const base = k.sessionType === 'after' ? ds[0].close : k.sessionType === 'main' ? ds[1].close : (ds[0].dt.slice(0, 10) >= k.dt.slice(0, 10) ? ds[1].close : ds[0].close);
         const p = k.close, r = p / base - 1, cap = +c.buy.slice(1), nm = SESS[k.sessionType] || '최근';
         let line = `지금 ${nm} ${fu(p)} · 정규장 종가 대비 ${pct(100 * r)}`;
+        // 2026-12-29: 지금 가격이 이미 손절가 아래면 살 수 없는 카드 → 뺌(11/20 SOXL 지금 $31.2인데 손절가 $33.9였음)
+        const sl = /^\$[\d.]+$/.test(c.stop || '') ? +c.stop.slice(1) : 0;
+        if (sl && p <= sl) { gone.push({ g: c.g, n: c.n, kn: c.kn, s: c.s, note: `${line} → 이미 손절가 ${c.stop} 아래예요. 새 종가로 다시 계산될 때까지 쉬어요` }); continue; }
         if (p > cap) { gone.push({ g: c.g, n: c.n, kn: c.kn, s: c.s, note: `${line} → 매수 상한 ${c.buy}를 넘어 기대수익이 줄었어요. 상한 아래로 내려오면 다시 떠요` }); continue; }
         line += r <= -0.05 ? ' → 신호 뒤 더 빠지는 중. 회사 뉴스 확인 후 나눠서' : ` · 매수 상한 ${c.buy} 안쪽`;
         c.why = (c.why || '').replace(/\n?지금 (데이마켓|프리장|정규장|애프터마켓|최근) \$[^\n]*/g, '') + '\n' + line;
@@ -344,6 +347,11 @@
     try { (0, eval)(await window.__berryLoad('bb/alert/semi9.js')); const c9 = await window.__semi9(window.__D6.rk); if (c9.length) { const A = window.__D6; A.cards = A.cards.concat(c9); A.sPlus = (A.sPlus || []).concat(c9.map(c => c.g + ' ' + c.n)); } const fz = window.__semi9froth; if (fz) window.__D6.cards.forEach(c => { if (/^[⑥⑨⑫]/.test(c.s || '') && c.g !== 'C+') { c.g = 'B'; c.why = `⚠ 반도체 과열 뒤 꺾임(${fz.d.slice(5)}, ${fz.left}거래일 남음): 이 기간엔 줍지 않는 게 나았어요 → 참고(B)로 낮춤\n` + (c.why || ''); } }); } catch (e9) { window.__D6.semi9Err = String(e9); }
     // ⑬ 집 나간 돈이 돌아온다!(유동성 높을 때 방어주 쏠림 → TQQQ) — stock 저장소 c/money.json
     try { (0, eval)(await window.__berryLoad('bb/alert/money13.js')); const c13 = await window.__money13(); if (c13.length) { const A = window.__D6; A.cards = A.cards.concat(c13); A.sPlus = (A.sPlus || []).concat(c13.map(c => c.g + ' ' + c.n)); } } catch (e13) { window.__D6.money13Err = String(e13); }
+    // 매수 금지와 매수 카드가 같이 뜨던 모순 정리(2026-12-29): 검증된 엔비디아 실적 앞 매수 금지 동안엔 TQQQ·SOXL 카드를 숨기고, 검증 전 관찰용 매수 금지는 매수 카드가 있으면 물러남
+    try { (0, eval)(await window.__berryLoad('bb/alert/zcard.js')); const A = window.__D6; let z = await window.__zcard(); const lev = c => c.n === 'TQQQ' || c.n === 'SOXL';
+      if (z.some(x => !x.obs)) { A.near = (A.near || []).concat(A.cards.filter(lev)); A.cards = A.cards.filter(c => !lev(c)); A.sPlus = (A.sPlus || []).filter(x => !/ (TQQQ|SOXL)$/.test(x)); }
+      else if (A.cards.some(c => lev(c) && /^(S|A|B\+)$/.test(c.g))) z = [];
+      A.zEv = z; A.title = A.cards.length ? '매수 의견: ' + A.cards.map(c => c.g + '등급 ' + c.n).join(' · ') : '매수 의견 없음'; } catch (eZ) { window.__D6.zErr = String(eZ); }
     // 주간 규칙 점검(토요일 아침 6:30~9:00, 주 1회) → 등급 상한 적용 → 띄운 카드 기록 → 성적표 첨부
     try {
       (0, eval)(await window.__berryLoad('bb/alert/weekly.js'));
@@ -360,7 +368,7 @@
       window.__D6.title = window.__D6.cards.length ? '매수 의견: ' + window.__D6.cards.map(c => c.g + '등급 ' + c.n).join(' · ') : window.__D6.title;
     } catch (e) { window.__D6.weeklyErr = String(e); }
     // ⓒ 상시 카드(C 등급, 교과서적 장기 전략): 알림·성적표와 별도로 화면 맨 아래에만
-    try { (0, eval)(await window.__berryLoad('bb/alert/evergreen.js')); const ev = await window.__evergreen(); window.__D6.base = ev.filter(c => c.always); window.__D6.cond = ev.filter(c => !c.always); /* 상시(QQQM 적립)와 조건 C카드(SGOV·QLD·IEF) 분리 */ (0, eval)(await window.__berryLoad('bb/alert/zcard.js')); window.__D6.z = (await window.__zcard()).concat(window.__semi9z || []); } catch (eC) { window.__D6.baseErr = String(eC); }
+    try { (0, eval)(await window.__berryLoad('bb/alert/evergreen.js')); const ev = await window.__evergreen(); window.__D6.base = ev.filter(c => c.always); window.__D6.cond = ev.filter(c => !c.always); /* 상시(QQQM 적립)와 조건 C카드(SGOV·QLD·IEF) 분리 */ window.__D6.z = (window.__D6.zEv || []).concat(window.__semi9z || []); } catch (eC) { window.__D6.baseErr = String(eC); }
     window.__ALERT = window.__D6;
     return 'ok ' + window.__D6.cards.length + ' cards';
   };

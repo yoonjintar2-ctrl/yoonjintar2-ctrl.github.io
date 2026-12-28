@@ -12,7 +12,10 @@
   const hist = async (sym) => { const c = await code(sym); let cs = [], from = ''; for (let p = 0; p < 12; p++) { const j = await get(`${INFO}/api/v1/c-chart/us-s/${c}/day:1?count=400&useAdjustedRate=true` + (from ? `&from=${encodeURIComponent(from)}` : '')); const k = j.result.candles || []; cs = k.slice().reverse().concat(cs); from = j.result.nextDateTime; if (!from || k.length < 400) break; }
     const today = etDay(); const m = {}; cs.forEach(x => { const d = x.dt.slice(0, 10); if (d < today) m[d] = { o: x.open, h: x.high, l: x.low, c: x.close }; }); return m; };
   const GR = ['B', 'B+', 'A', 'S'];
-  const HARD = { '②': 'B+' }; // 2026-10-15 견고성 재점검으로 정한 등급 상한(주간 성적이 좋아도 넘지 않음)
+  const HARD = { '②': 'B+', '⑧': 'B', '⑨': 'B+' }; // ⑧ 실전 18건 승 11%, ⑨ 최근 1년 승 45%(2026-12-29).
+  // 실전 채점에 쓰는 익절·손절(카드와 같게). 2026-12-29 전엔 손절을 무시하고 보유 기간 끝까지 든 수익으로 채점해 실제보다 나쁘게(⑨ −67%) 나왔음
+  const EX = { '①': [.20, .15], '③': [.30, .15], '④': [.20, .15], '⑤': [.15, .10], '⑥': [.25, .15], '⑧': [.08, .15], '⑨': [.40, .20], '⑩': [.15, .10], '③s': [.05, .08], '⑤s': [.08, .08], '⑥s': [.06, .10], '④s': [.20, .15] };
+  // // 2026-10-15 견고성 재점검으로 정한 등급 상한(주간 성적이 좋아도 넘지 않음)
   const capG = (k, g) => !HARD[k] || !g ? g : (GR.indexOf(g) > GR.indexOf(HARD[k]) ? HARD[k] : g);
   const gradeOf = (win, e20) => { if (win == null || e20 == null || !(e20 > 0)) return 'B'; const sc = win / 100 * e20; return sc >= 4 ? 'S' : sc >= 2 ? 'A' : sc >= 1 ? 'B+' : 'B'; };
 
@@ -62,8 +65,10 @@
     // 실전 기록(앱에 띄운 카드)의 실제 결과
     let log = []; try { log = JSON.parse(localStorage.getItem('cardlog') || '[]'); } catch (e) {}
     const live = {}; const cache = {};
-    for (const x of log) { try { const sym = x.code || x.n; const h = cache[sym] || (cache[sym] = await (async () => { const c = x.code || await code(x.n); const j = await get(`${INFO}/api/v1/c-chart/us-s/${c}/day:1?count=120&useAdjustedRate=true`); const m = {}; (j.result.candles || []).forEach(k => m[k.dt.slice(0, 10)] = k.close); return m; })());
-        const days = Object.keys(h).sort().filter(d => d > x.d); if (!days.length) continue; const hd = days[Math.min(days.length, x.h) - 1]; const r = h[hd] / x.px - 1 - 0.002; const done = days.length >= x.h;
+    for (const x of log) { try { const sym = x.code || x.n; const h = cache[sym] || (cache[sym] = await (async () => { const c = x.code || await code(x.n); const j = await get(`${INFO}/api/v1/c-chart/us-s/${c}/day:1?count=120&useAdjustedRate=true`); const m = {}; (j.result.candles || []).forEach(k => m[k.dt.slice(0, 10)] = { o: k.open, h: k.high, l: k.low, c: k.close }); return m; })());
+        const days = Object.keys(h).sort().filter(d => d > x.d); if (!days.length) continue; const hd = days[Math.min(days.length, x.h) - 1]; let r = null; const ex = EX[x.r]; x.px = h[days[0]].o || x.px; // 산 값 = 신호 다음 날 시가(검증과 같게)
+        if (ex) for (const d of days.slice(0, x.h)) { const b = h[d]; if (b.l <= x.px * (1 - ex[1])) { r = Math.min(b.o, x.px * (1 - ex[1])) / x.px - 1 - 0.002; break; } if (b.h >= x.px * (1 + ex[0])) { r = Math.max(b.o, x.px * (1 + ex[0])) / x.px - 1 - 0.002; break; } }
+        const done = r != null || days.length >= x.h; if (r == null) r = h[hd].c / x.px - 1 - 0.002;
         (live[x.r] = live[x.r] || []).push({ r, done }); } catch (e) {} }
 
     // 성적표 + 등급 상한
@@ -78,8 +83,8 @@
       out.rules[rule] = { g, basis: r3.n >= 5 ? '3년' : '전체', bn: use.n, bwin: use.win, e20, score, veh: X.veh, h: X.h, n: all.n, win: all.win, avg: all.avg, edge: all.edge, n3: r3.n, win3: r3.win, avg3: r3.avg, edge3: r3.edge, n1: r1.n, win1: r1.win, live: { n: lvDone.length, win: lvDone.length ? Math.round(lvDone.filter(x => x.r > 0).length / lvDone.length * 100) : null, avg: lvDone.length ? +(avg(lvDone.map(x => x.r)) * 100).toFixed(1) : null, open: lv.length - lvDone.length } };
       const pg = prev && prev.rules && prev.rules[rule] && prev.rules[rule].g; if (pg && pg !== g) out.changed.push(`${rule} ${pg}→${g}`); }
     // 과거 재검증이 매주 어려운 규칙(④ 댓글, ⑦ 1분봉, ⑧ 상위 500 종목)은 실전 기록으로만 채점. 기록 10건 전까지는 처음 검증한 등급 유지
-    for (const [rule, g0] of [['④', 'A'], ['⑦', 'C+'], ['⑧', 'A'], ['⑨', 'A'], ['⑩', 'B+']]) { const lv = live[rule] || []; const done = lv.filter(x => x.done); const win = done.length ? Math.round(done.filter(x => x.r > 0).length / done.length * 100) : null, a = done.length ? +(avg(done.map(x => x.r)) * 100).toFixed(1) : null;
-      const H = { '④': 20, '⑦': 1, '⑧': 20, '⑨': 15, '⑩': 10 }[rule]; const e20 = a == null ? null : +(a * 20 / H).toFixed(1); const score = e20 == null || win == null ? null : +(win / 100 * e20).toFixed(2);
+    for (const [rule, g0] of [['④', 'A'], ['⑦', 'C+'], ['⑧', 'B'], ['⑨', 'B+'], ['⑩', 'B+']]) { const lv = live[rule] || []; const done = lv.filter(x => x.done); const win = done.length ? Math.round(done.filter(x => x.r > 0).length / done.length * 100) : null, a = done.length ? +(avg(done.map(x => x.r)) * 100).toFixed(1) : null;
+      const H = { '④': 20, '⑦': 1, '⑧': 20, '⑨': 5, '⑩': 10 }[rule]; const e20 = a == null ? null : +(a * 20 / H).toFixed(1); const score = e20 == null || win == null ? null : +(win / 100 * e20).toFixed(2);
       let g = g0; if (done.length >= 10) { g = gradeOf(win, e20); if (GR.indexOf(g) > GR.indexOf(g0)) g = g0; }
       out.rules[rule] = { g, liveOnly: true, basis: '실전', bn: done.length, bwin: win, e20, score, live: { n: done.length, win, avg: a, open: lv.length - done.length } };
       const pg = prev && prev.rules && prev.rules[rule] && prev.rules[rule].g; if (pg && pg !== g) out.changed.push(`${rule} ${pg}→${g}`); }
@@ -93,9 +98,9 @@
 
   // 카드 등급에 규칙 상한 적용(B면 알림 대상에서 빼서 참고로)
   window.__applyRuleCaps = function (A) {
-    let st = null; try { st = JSON.parse(localStorage.getItem('ruleStats') || 'null'); } catch (e) {} if (!st) return A;
+    let st = null; try { st = JSON.parse(localStorage.getItem('ruleStats') || 'null'); } catch (e) {} if (!st || !st.rules) st = { rules: {} }; // 기록이 없어도 고정 상한은 지킴
     const keep = [], toNear = [];
-    for (const c of A.cards) { const r = (c.s || '').trim().charAt(0); const cap = !c.v && st.rules[r] && capG(r, st.rules[r].g); if (!cap) { keep.push(c); continue; } // 단타 버전은 자기 기록으로 따로
+    for (const c of A.cards) { const r = (c.s || '').trim().charAt(0); const sg = st.rules[r] && st.rules[r].g; const cap = !c.v && (sg ? capG(r, sg) : HARD[r]); if (!cap) { keep.push(c); continue; } // 단타 버전은 자기 기록으로 따로
       if (cap === 'B') { c.g = 'B'; c.why = (c.why || '') + ' · 주간 점검에서 B(알림 멈춤)'; toNear.push(c); continue; }
       if (GR.indexOf(c.g) > GR.indexOf(cap)) { c.why = (c.why || '') + ` · 주간 점검 상한 ${cap}(원래 ${c.g})`; c.g = cap; }
       keep.push(c); }
@@ -104,7 +109,7 @@
 
   // 띄운 카드를 실전 기록에 남김(규칙·종목·날짜당 한 번)
   window.__logCards = function (A) {
-    const HOLD = { '①': 40, '②': 15, '③': 20, '④': 20, '⑤': 20, '⑥': 20, '⑧': 20, '⑨': 15, '⑩': 10 }; // ⑦은 당일 매매라 vlog로 따로
+    const HOLD = { '①': 40, '②': 15, '③': 20, '④': 20, '⑤': 20, '⑥': 20, '⑧': 20, '⑨': 5, '⑩': 10 }; // ⑦은 당일 매매라 vlog로 따로
     let log = []; try { log = JSON.parse(localStorage.getItem('cardlog') || '[]'); } catch (e) {}
     for (const c of A.cards || []) { const r0 = (c.s || '').trim().charAt(0), r = c.v ? r0 + 's' : r0; const px = +(String(c.px || '').replace(/[^0-9.]/g, '')); const hh = c.v ? c.hd : HOLD[r0]; if (!hh || !(px > 0)) continue; // 단타 버전(v)은 'rs'로 따로 기록
       const d = A.lastDay || new Date().toISOString().slice(0, 10); if (log.some(x => x.r === r && x.n === c.n && Math.abs(new Date(x.d) - new Date(d)) < 5 * 864e5)) continue;

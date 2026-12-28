@@ -21,11 +21,11 @@
     for (const e of ZEV) {
       if (e.d < today) continue;
       const left = tradingDaysBetween(today, e.d); if (left > 7) continue;
-      out.push({ g: 'C-', z: 1, art: 'z', m: 'US', n: 'QQQ·SOXX', kn: '기술주 전체', s: 'Ⓩ 큰 이벤트 앞 매수 금지',
+      out.push({ g: 'C-', z: 1, obs: e.obs ? 1 : undefined, art: 'z', m: 'US', n: 'QQQ·SOXX', kn: '기술주 전체', s: 'Ⓩ 큰 이벤트 앞 매수 금지',
         px: '-', ch: '', buy: '새로 사지 않기', tgt: '이벤트 뒤 다시 보기', stop: '기존 카드 손절 그대로', sp: '', rr: '',
         when: `${e.d.slice(5)} ${e.n}${e.est ? '(예상일)' : ''}까지 ${left}거래일`, hold: '이벤트 지나고 다음 날부터 평소대로',
         why: e.obs ? `검증 전 관찰 카드예요. ${e.why || '언론·증권사·옵션 시장이 크게 주목하는 이벤트'}라 미리 알려요. 이런 이벤트 앞에서도 엔비디아 실적 때처럼 약해지는지는 기록을 모아 검증 중이에요.`
-          : `${e.n} 앞 6거래일은 반도체가 잘 못 올랐어요(2023~ 엔비디아 실적 15번, SOXX 평균 −1.75% vs 평소 +1.13%, 오른 비율 33%).` });
+          : `${e.n} 앞 6거래일은 반도체가 잘 못 올랐어요(2023~ 엔비디아 실적 16번, SOXX 평균 −1.9% vs 평소 +1.0%, 오른 비율 31%). 이 기간엔 TQQQ·SOXL 매수 카드도 잠깐 숨겨요.` });
     }
     return out;
   };
